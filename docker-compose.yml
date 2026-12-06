@@ -1,0 +1,14 @@
+services:
+  pace:
+    build: .
+    container_name: pace
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PACE_DB_PATH: /data/pace.db
+      PACE_BACKUP_DIR: /data/backups
+    volumes:
+      - ./data:/data
+    # Only reachable from this machine; Tailscale Serve provides HTTPS to your phone.
+    ports:
+      - "127.0.0.1:8000:8000"

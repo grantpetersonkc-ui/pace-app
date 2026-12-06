@@ -112,7 +112,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             <Field label={`Longest run recently (${s.units})`}>
               <input inputMode="decimal" className={inputCls} value={s.longest} onChange={(e) => set({ longest: e.target.value })} />
             </Field>
-            <Field label="Experience">
+            <Field group label="Experience">
               <Segmented value={s.experience} onChange={(v) => set({ experience: v })}
                 options={[{ value: "beginner", label: "New" }, { value: "intermediate", label: "Some" }, { value: "advanced", label: "Lots" }]} />
             </Field>
@@ -147,10 +147,10 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             <Field label={`Runs per week: ${s.runs}`}>
               <input type="range" min={2} max={6} value={s.runs} onChange={(e) => set({ runs: Number(e.target.value) })} className="w-full accent-[#c6f432]" />
             </Field>
-            <Field label="Long run day">
+            <Field group label="Long run day">
               <DayPicker value={[s.longDay]} onToggle={(d) => set({ longDay: d })} disabled={s.restDays} />
             </Field>
-            <Field label="Rest days (never scheduled)">
+            <Field group label="Rest days (never scheduled)">
               <DayPicker value={s.restDays} onToggle={toggleRest} disabled={[s.longDay]} />
             </Field>
             {7 - s.restDays.length < s.runs && <p className="text-sm text-amber-300">Not enough free days for {s.runs} runs.</p>}
@@ -158,6 +158,18 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         )}
 
         {error && <p className="text-sm text-rose-300">{error}</p>}
+        {step === 0 && (
+          <label className="block text-center text-sm text-slate-400">
+            Moving from another phone? <span className="text-accent underline">Restore a backup</span>
+            <input type="file" accept="application/json,.json" className="hidden"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                try { await api.importBackup(JSON.parse(await f.text())); onDone(); }
+                catch (err) { setError(`Couldn't restore: ${(err as Error).message}`); }
+              }} />
+          </label>
+        )}
       </div>
 
       <div className="fixed bottom-0 inset-x-0 bg-ink/95 border-t border-line pb-safe pl-safe pr-safe">

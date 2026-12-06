@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type Profile, type Units } from "../api";
 import { Button, Card, DayPicker, ErrorBox, Field, inputCls, Screen, Segmented, Spinner } from "../components/ui";
 import { DAYS_LONG, fmtDay, GOAL_LABEL, ZONE_STYLE } from "../format";
 import { navigate } from "../router";
+import { downloadBackup, lastSaved } from "../storage";
 import { useAsync } from "../useAsync";
 
-export function Settings({ onLoggedOut }: { onLoggedOut: () => void }) {
+export function Settings() {
   const profile = useAsync(api.profile);
   const plan = useAsync(api.plan);
   const preds = useAsync(api.predictions);
@@ -18,8 +19,7 @@ export function Settings({ onLoggedOut }: { onLoggedOut: () => void }) {
   const reloadAll = () => { void profile.reload(); void plan.reload(); void preds.reload(); void changes.reload(); };
 
   const setUnits = async (u: Units) => {
-    await api.patchProfile({ units: u });
-    reloadAll();
+    await api.setUnits(u);
   };
 
   return (
@@ -80,7 +80,7 @@ export function Settings({ onLoggedOut }: { onLoggedOut: () => void }) {
         </Card>
       )}
 
-      <Button kind="danger" className="w-full" onClick={async () => { await api.logout(); onLoggedOut(); }}>Sign out</Button>
+      <Backup />
       <p className="text-center text-xs text-slate-600 pb-4">Training guidance, not medical advice. Back off on pain.</p>
     </Screen>
   );
@@ -95,8 +95,8 @@ function RaceResult({ onSaved }: { onSaved: () => void }) {
     setBusy(true);
     setMsg(null);
     try {
-      const r = await api.raceResult(distance, time.trim());
-      setMsg(`Fitness ${r.old_vdot} → ${r.new_vdot}. Paces updated.`);
+      await api.raceResult(distance, time.trim());
+      setMsg("Paces updated. See Changes below.");
       setTime("");
       onSaved();
     } catch (e) {
@@ -185,15 +185,15 @@ function EditPlan({ profile, onSaved }: { profile: Profile; onSaved: () => void 
         <Field label={`Weekly (${profile.units})`}><input inputMode="decimal" className={inputCls} value={f.weekly} onChange={(e) => set({ weekly: e.target.value })} /></Field>
         <Field label={`Longest run (${profile.units})`}><input inputMode="decimal" className={inputCls} value={f.longest} onChange={(e) => set({ longest: e.target.value })} /></Field>
       </div>
-      <Field label="Experience">
+      <Field group label="Experience">
         <Segmented value={f.experience} onChange={(v) => set({ experience: v })}
           options={[{ value: "beginner", label: "New" }, { value: "intermediate", label: "Some" }, { value: "advanced", label: "Lots" }]} />
       </Field>
       <Field label={`Runs per week: ${f.runs}`}>
         <input type="range" min={2} max={6} value={f.runs} onChange={(e) => set({ runs: Number(e.target.value) })} className="w-full accent-[#c6f432]" />
       </Field>
-      <Field label="Long run day"><DayPicker value={[f.longDay]} onToggle={(d) => set({ longDay: d })} disabled={f.restDays} /></Field>
-      <Field label="Rest days">
+      <Field group label="Long run day"><DayPicker value={[f.longDay]} onToggle={(d) => set({ longDay: d })} disabled={f.restDays} /></Field>
+      <Field group label="Rest days">
         <DayPicker value={f.restDays} disabled={[f.longDay]}
           onToggle={(d) => set({ restDays: f.restDays.includes(d) ? f.restDays.filter((x) => x !== d) : [...f.restDays, d] })} />
       </Field>
@@ -212,4 +212,48 @@ function fromProfile(p: Profile) {
     weekly: String(p.weekly), longest: String(p.longest_run), runs: p.runs_per_week, longDay: p.long_run_day,
     restDays: p.rest_days, experience: p.experience,
   };
+}
+
+function Backup() {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const saved = lastSaved();
+
+  const restore = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!confirm("Replace everything on this phone with this backup?")) return;
+      await api.importBackup(data);
+      setMsg("Backup restored.");
+    } catch (e) {
+      setMsg(`Couldn't restore: ${(e as Error).message}`);
+    } finally {
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
+
+  const wipe = async () => {
+    if (!confirm("Delete your plan, runs and history from this phone? This can't be undone.")) return;
+    await api.reset();
+  };
+
+  return (
+    <Card className="space-y-3">
+      <div>
+        <h3 className="font-semibold">Backup</h3>
+        <p className="text-sm text-slate-400 mt-1">
+          Everything is stored only on this phone. Save a backup to Files or iCloud Drive now and then, or before deleting the app.
+          {saved ? ` Last change ${new Date(saved).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` : ""}
+        </p>
+      </div>
+      <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void restore(e.target.files?.[0])} />
+      <div className="flex gap-2">
+        <Button kind="secondary" className="flex-1" onClick={() => downloadBackup(api.exportState())}>Save backup</Button>
+        <Button kind="secondary" className="flex-1" onClick={() => fileRef.current?.click()}>Restore</Button>
+      </div>
+      {msg && <p className="text-sm text-slate-300">{msg}</p>}
+      <Button kind="danger" className="w-full" onClick={wipe}>Erase all data</Button>
+    </Card>
+  );
 }

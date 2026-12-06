@@ -36,6 +36,7 @@ export interface Workout {
   main_pace?: ZonePace;
   steps?: StepOrRepeat[];
   description?: string;
+  run?: Run | null;
 }
 
 export interface Week {
@@ -74,6 +75,7 @@ export interface Today {
   race: { date: string; days: number; goal: string } | null;
   plan_start: string;
   units: Units;
+  checkin: Run | null;
 }
 
 export interface Profile {
@@ -93,53 +95,121 @@ export interface Profile {
   vdot_confidence: string;
 }
 
-export interface Me { logged_in: boolean; onboarded?: boolean; has_plan?: boolean }
+export interface Status { onboarded: boolean; has_plan: boolean }
 export interface Change { date: string; what: string; reason: string }
 export interface Prediction { distance: string; time: string; riegel: string | null; disagree: boolean }
-
-export class ApiError extends Error {
-  constructor(public status: number, message: string) {
-    super(message);
-  }
+export type Feel = "great" | "ok" | "rough" | "pain";
+export interface Run {
+  id: number;
+  date: string;
+  distance: number;
+  duration: string;
+  duration_s: number;
+  pace: string | null;
+  avg_hr: number | null;
+  rpe: number | null;
+  feel: Feel | null;
+  source: string | null;
+  workout_id: number | null;
+  hit: boolean | null;
+  workout_title?: string | null;
+}
+export interface RunInput {
+  date: string;
+  distance: number;
+  duration: string;
+  avg_hr?: number | null;
+  rpe?: number | null;
+  feel?: Feel | null;
+  source?: "manual" | "screenshot";
+}
+export interface Decision { action: "bump" | "ease" | "hold" | "reset"; reason: string }
+export interface LogResult { matched: Workout | null; decision: Decision | null; message: string }
+export interface ScreenshotFields {
+  date: string;
+  date_found: boolean;
+  distance?: number;
+  duration?: string;
+  avg_hr?: number;
+  found: string[];
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const res = await fetch(path, {
-    method,
-    credentials: "same-origin",
-    headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-  if (!res.ok) {
-    let msg = res.statusText;
-    try {
-      const data = await res.json();
-      if (typeof data.detail === "string") msg = data.detail;
-      else if (Array.isArray(data.detail)) msg = data.detail.map((d: { msg: string }) => d.msg).join("; ");
-    } catch {
-      /* not JSON */
+/* Everything below runs on this device: state lives in localStorage and the Python
+   engine (in a Web Worker via Pyodide) computes plans, views and adaptations. */
+import { callEngine } from "./engine";
+import { loadState, saveState, type State } from "./storage";
+
+export function todayISO(d = new Date()): string {
+  const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+// Serialise every read/write so two quick taps can't clobber each other's state.
+let queue: Promise<unknown> = Promise.resolve();
+function serial<T>(fn: () => Promise<T>): Promise<T> {
+  const next = queue.then(fn, fn);
+  queue = next.catch(() => undefined);
+  return next;
+}
+
+const view = <T,>(fn: string, extra: Record<string, unknown> = {}) =>
+  serial(() => callEngine<T>(fn, { state: loadState(), ...extra }));
+
+/** Run an engine function that returns a new state (directly, or as `.state`) and save it. */
+function mutate<T = Record<string, never>>(fn: string, extra: Record<string, unknown> = {}, wrapped = false) {
+  return serial(async () => {
+    const out = await callEngine<Record<string, unknown>>(fn, { state: loadState(), ...extra });
+    if (wrapped) {
+      const { state, ...rest } = out;
+      saveState(state as State);
+      window.dispatchEvent(new Event("pace:changed"));
+      return rest as T;
     }
-    if (res.status === 401 && path !== "/api/auth/login") window.dispatchEvent(new Event("pace:logged-out"));
-    throw new ApiError(res.status, msg);
-  }
-  return res.json() as Promise<T>;
+    saveState(out as State);
+    window.dispatchEvent(new Event("pace:changed"));
+    return {} as T;
+  });
 }
+
+const today = () => todayISO();
 
 export const api = {
-  me: () => request<Me>("GET", "/api/auth/me"),
-  login: (password: string) => request<{ ok: boolean }>("POST", "/api/auth/login", { password }),
-  logout: () => request<{ ok: boolean }>("POST", "/api/auth/logout"),
-  onboard: (body: unknown) => request<{ plan_id: number }>("POST", "/api/onboarding", body),
-  profile: () => request<Profile>("GET", "/api/profile"),
-  patchProfile: (body: Partial<Profile>) => request<Profile>("PATCH", "/api/profile", body),
-  plan: () => request<Plan>("GET", "/api/plan"),
-  today: () => request<Today>("GET", "/api/today"),
-  workout: (id: number) => request<Workout>("GET", `/api/workouts/${id}`),
+  status: () => view<Status>("status"),
+  /** On launch: migrate stored data and mark past unlogged workouts as missed. */
+  refresh: async () => {
+    if (!loadState()) return;
+    await mutate("migrate");
+    await mutate("mark_missed", { today: today() });
+  },
+  defaults: () => callEngine<Record<string, unknown>>("defaults"),
+  onboard: (body: unknown) => mutate("onboard", { body, today: today() }),
+  profile: () => view<Profile>("profile_view"),
+  setUnits: (units: Units) => mutate("set_units", { units }),
+  plan: () => view<Plan>("plan_view"),
+  today: () => view<Today>("today_view", { today: today() }),
+  workout: (id: number) => view<Workout>("workout_view", { workout_id: id }),
   move: (id: number, date: string, dry_run: boolean) =>
-    request<{ warnings: string[]; moved: boolean }>("POST", `/api/workouts/${id}/move`, { date, dry_run }),
-  raceResult: (distance: string, time: string) =>
-    request<{ old_vdot: number; new_vdot: number }>("POST", "/api/race-result", { distance, time }),
-  regenerate: (body: unknown) => request<{ plan_id: number }>("POST", "/api/plan/regenerate", body),
-  predictions: () => request<Prediction[]>("GET", "/api/predictions"),
-  changes: () => request<Change[]>("GET", "/api/changes"),
+    dry_run
+      ? view<{ warnings: string[]; moved: boolean }>("move_workout", { workout_id: id, new_date: date, dry_run })
+      : mutate<{ warnings: string[]; moved: boolean }>("move_workout", { workout_id: id, new_date: date, dry_run }, true),
+  raceResult: (distance: string, time: string) => mutate("race_result", { distance, time, today: today() }),
+  regenerate: (changes: unknown) => mutate("regenerate", { changes, today: today() }),
+  predictions: () => view<Prediction[]>("predictions"),
+  changes: () => view<Change[]>("changes_view"),
+  runs: () => view<Run[]>("runs_view"),
+  logRun: (run: RunInput) => mutate<LogResult>("log_run", { run, today: today() }, true),
+  checkin: (run_id: number, rpe: number, feel: Feel) =>
+    mutate<{ decision: Decision | null }>("checkin", { run_id, rpe, feel, today: today() }, true),
+  deleteRun: (run_id: number) => mutate("delete_run", { run_id }),
+  parseScreenshot: (text: string, units: Units) =>
+    callEngine<ScreenshotFields>("parse_screenshot", { text, today: today(), units }),
+  /** Validate and upgrade a backup file, then replace all data with it. */
+  importBackup: (data: unknown) =>
+    serial(async () => {
+      const state = await callEngine<State>("migrate", { state: data });
+      saveState(state);
+      window.dispatchEvent(new Event("pace:changed"));
+    }),
+  exportState: () => loadState(),
+  reset: () => serial(async () => { saveState(null); window.dispatchEvent(new Event("pace:changed")); }),
 };

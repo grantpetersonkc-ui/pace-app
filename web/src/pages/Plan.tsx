@@ -47,11 +47,13 @@ export function Plan() {
                 <li key={w.id} className="flex items-center gap-3 py-2">
                   <button className="flex-1 flex items-center gap-3 text-left min-h-11" onClick={() => navigate(`/workout/${w.id}`)}>
                     <span className="w-10 text-xs text-slate-400">{fmtDay(w.date, { weekday: "short" })}<br /><span className="text-slate-500">{fmtDay(w.date, { day: "numeric" })}</span></span>
-                    <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${CATEGORY_STYLE[w.category].dot}`} />
-                    <span className={`flex-1 text-sm ${w.date < today ? "text-slate-400" : ""}`}>{w.title}</span>
+                    <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${CATEGORY_STYLE[w.category].dot} ${w.status === "missed" ? "opacity-30" : ""}`} />
+                    <span className={`flex-1 text-sm ${w.date < today ? "text-slate-400" : ""} ${w.status === "missed" ? "line-through" : ""}`}>{w.title}</span>
+                    {w.status === "completed" && <span className="text-accent text-sm" aria-label="Done">✓</span>}
+                    {w.status === "partial" && <span className="text-amber-300 text-sm" aria-label="Partly done">½</span>}
                     <span className="text-sm tabular text-slate-300">{w.distance.toFixed(1)}</span>
                   </button>
-                  {w.category !== "race" && w.date >= today && (
+                  {w.category !== "race" && w.date >= today && w.status === "planned" && (
                     <button aria-label={`Move ${w.title}`} onClick={() => setMoving({ w, week: wk })}
                       className="min-h-11 min-w-11 rounded-lg text-slate-400 active:bg-panel-2 flex items-center justify-center">
                       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M8 7l-4 4 4 4M16 7l4 4-4 4M4 11h16" /></svg>

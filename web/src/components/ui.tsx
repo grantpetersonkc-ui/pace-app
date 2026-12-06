@@ -84,14 +84,16 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   );
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    <label className="block">
+/** Labelled form control. Use `group` when the child is a set of buttons rather than one input. */
+export function Field({ label, hint, group, children }: { label: string; hint?: string; group?: boolean; children: ReactNode }) {
+  const body = (
+    <>
       <span className="block text-sm text-slate-300 mb-1">{label}</span>
       {children}
       {hint && <span className="block text-xs text-slate-500 mt-1">{hint}</span>}
-    </label>
+    </>
   );
+  return group ? <div role="group" aria-label={label} className="block">{body}</div> : <label className="block">{body}</label>;
 }
 
 export const inputCls = "w-full min-h-11 rounded-xl bg-panel-2 border border-line px-3 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-accent";

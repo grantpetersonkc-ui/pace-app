@@ -57,3 +57,7 @@ export const ZONE_STYLE: Record<Zone, string> = {
   R: "text-rose-400",
   RP: "text-fuchsia-300",
 };
+
+export const STATUS_LABEL: Record<string, string> = {
+  planned: "Planned", completed: "Done", partial: "Partly done", missed: "Missed",
+};

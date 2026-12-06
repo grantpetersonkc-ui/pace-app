@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
+/** Load data; reloads automatically whenever local data changes ("pace:changed"). */
 export function useAsync<T>(fn: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -17,6 +18,11 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[] = []) {
       setLoading(false);
     }
   }, [run]);
-  useEffect(() => { void reload(); }, [reload]);
+  useEffect(() => {
+    void reload();
+    const on = () => void reload();
+    window.addEventListener("pace:changed", on);
+    return () => window.removeEventListener("pace:changed", on);
+  }, [reload]);
   return { data, error, loading, reload };
 }

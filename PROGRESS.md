@@ -1,6 +1,20 @@
 # Progress
 
-## Done: Phase 1 (engine + plan, no Garmin)
+## Done: on-phone version (replaces the home-server setup)
+
+Per your request, the training engine now lives on the phone and runs are entered by hand or from a screenshot.
+
+- **Engine in the browser:** the unchanged Python engine runs in Pyodide inside a Web Worker. `engine/app.py` holds the app logic (onboarding, plan views, moves, logging, check-ins, adaptation) as pure functions over one JSON state document; `engine/bridge.py` is the JSON entry point.
+- **Storage:** that state document is kept in the phone's local storage (persistent storage requested). Backup and restore as a JSON file from Settings or the first onboarding screen.
+- **Logging runs:** manual form (date, distance, time, avg HR, effort 1–10, feel) or **Fill from a screenshot**: the image is cleaned up (grayscale, dark mode inverted), read on-device by tesseract.js, and `engine/screenshot_parser.py` pulls out distance, moving time, avg HR and date for you to confirm.
+- **Adaptation wired up:** logged runs match a planned workout within ±1 day (completed at ≥90 % of planned distance, otherwise partial); quality runs are scored against target; effort and feel feed the pace decision (bump +0.5 at most every 21 days, ease, or hold, each with a plain-English reason in Changes). A completed time trial resets paces. Unlogged workouts more than a day old are marked missed. A post-run check-in card on Today asks for effort/feel when a run was logged without them.
+- **New screens:** Runs tab (history, delete), run result on workout detail, done/partial/missed marks on Today and Plan.
+- **Removed:** FastAPI backend, SQLite, login, Docker and Tailscale setup.
+- **Offline:** after the first load the app, Python runtime and engine are cached by the service worker; the OCR files (about 11 MB) are cached the first time you read a screenshot.
+- **CI:** pytest, type-check, production build, and a smoke test that runs the bundled engine in Pyodide under Node.
+- **Hosting:** `netlify.toml` for free static hosting.
+
+## Done: Phase 1 (engine + plan)
 
 - **Engine** (`engine/`, pure Python):
   - VDOT and paces
@@ -15,11 +29,11 @@
   - onboarding, plan, today, workout detail, move (with warnings; swaps days), race result, regenerate, predictions, changes feed
   - nightly SQLite backup
 - **PWA:** onboarding seeded with your defaults (4 runs, Saturday long run, Sunday rest, miles), Today, Plan with a Move sheet, Workout detail, and Settings. Also: manifest, icons, iOS splash screens, safe-area padding, and offline reading of today's workout and the plan.
-- **Ops:** Dockerfile (multi-stage), docker-compose.yml (bound to localhost; Tailscale Serve provides HTTPS), and GitHub Actions running pytest, the frontend type-check and build, and a Docker build.
+- **Ops (since removed):** Docker + Tailscale home-server setup.
 
-## Next: Phase 2 (Garmin delivery)
+## Not planned now
 
-`garmin/` package: an interface with a fake client, token cache, mapper (plan → Garmin workout JSON), push and pull jobs, and a `--dry-run` CLI. Pinned `garminconnect` and `curl_cffi`.
+Garmin delivery (SPEC Phase 2) needs a server to talk to Garmin Connect, so it's out of scope for the on-phone version. The engine is unchanged, so it could be added later on a server without touching the training logic.
 
 ## Decisions and deviations from SPEC
 
@@ -34,13 +48,18 @@
   - With 2 runs a week there is no long run (two medium runs instead).
   - The 30 % long-run rule means a beginner's long run can be shorter than an easy run on 3-run weeks. If volume is too low for a legal long run, that week's long run becomes an easy run.
 - **Moving a workout** is limited to its own week. Moving onto a day that has a workout swaps the two days.
-- **Login protects every API route.** The static app shell (HTML/JS, no data) loads without login and shows the sign-in screen. Combined with Tailscale (never public), that seemed the right trade-off for the service worker.
-- **Node 22** in CI and Docker, because Vite 8 needs Node 20.19+.
-- **No extra dependencies:** routing is a tiny built-in router (no react-router), and auth uses stdlib HMAC (no itsdangerous/bcrypt). `httpx` is test-only (FastAPI's TestClient needs it).
+- **No login.** With no server, there's nothing to log in to: the hosted files contain no personal data, and your data stays on the phone. This replaces SPEC's "every page behind my login".
+- **"HealthKit run" / Garmin activity** is now a run you log (typed or from a screenshot).
+- **Screenshot reading is best-effort.** It looks for values by their units (mi/km, h:mm:ss, /mi, bpm) and labels like "Moving time" and "Avg", so it works with most activity summaries, but you always confirm before saving.
+- **A run matches a workout up to a day either side**, so a run logged the day before can check off tomorrow's workout.
+- **Node 22** in CI and on Netlify, because Vite 8 needs Node 20.19+.
+- **Dependencies added** for the on-phone version: `pyodide`, `tesseract.js`, `@tesseract.js-data/eng` (all self-hosted, nothing loaded from a CDN). Routing is still a tiny built-in router.
 
 ## Known issues
 
-- Adaptation logic exists in the engine but isn't wired to the UI yet. That's Phase 3, which also covers Not Feeling 100%, Pause/Vacation and Hot Day.
-- The week-progress "done" figure stays at 0 until runs come back from Garmin (Phase 3).
+- Not Feeling 100%, Pause/Vacation and Hot Day modes exist in the engine but have no UI yet.
+- The "repeat the week after missing most of it" rule is in the engine but isn't applied to the plan automatically.
+- Deleting a time-trial run doesn't undo the pace reset it caused (enter a race result in Settings to correct).
+- First launch takes a few seconds while Python starts; after that it's cached.
 - Plan regeneration replaces the whole active plan, starting next Monday.
 - Rescheduling uses a Move sheet, not long-press drag.

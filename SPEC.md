@@ -2,6 +2,8 @@
 
 *Dec 6, 2026 · Grant. Transcribed from the original PDF. Where the build deviates from this spec, PROGRESS.md says so and why.*
 
+*Update, Dec 6, 2026: at your request the app now runs entirely on the phone (no server, no Garmin, runs logged by hand or from a screenshot). See PROGRESS.md.*
+
 ## 1. Runna at a glance
 
 **What it is:** a subscription running-coach app, owned by Strava since April 2025. It builds a plan around a goal race, pushes each session to your watch, and adjusts the plan as you train.

@@ -1,52 +1,51 @@
 # Pace
 
-A personal running coach that installs to your iPhone Home Screen. It builds a race plan, shows today's workout with pace targets, and (from Phase 2) sends workouts to a Garmin watch. One user, self-hosted.
+A personal running coach that lives on your iPhone. It builds a race plan, shows today's workout with pace targets, and adjusts as you log runs, either typed in or read from a screenshot of your watch or running app.
 
-See `SPEC.md` for the full spec and `PROGRESS.md` for what's built.
+Everything runs on the phone: the Python training engine runs in the browser through Pyodide, screenshots are read on-device with tesseract.js, and your data is stored only on the phone. There is no server and no account.
+
+See `SPEC.md` for the original spec and `PROGRESS.md` for what's built and where it differs.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `engine/` | Training maths, pure Python (no web/db/Garmin). Workout templates in `engine/workouts/*.json`. |
-| `api/` | FastAPI backend, SQLite via SQLModel, login, nightly backup. Serves the built web app. |
-| `web/` | React + TypeScript + Vite + Tailwind PWA. |
-| `tests/` | pytest + Hypothesis for the engine; TestClient for the API. |
+| `engine/` | Training maths, pure Python (stdlib only). Workout templates in `engine/workouts/*.json`. `app.py` is the app layer over one JSON state document; `bridge.py` is the JSON entry point the web app calls. |
+| `web/` | React + TypeScript + Vite + Tailwind PWA. `public/engine-worker.js` runs the engine in Pyodide in a Web Worker. |
+| `tests/` | pytest + Hypothesis for the engine and app layer. |
 
-## Run it at home (Docker + Tailscale)
+## Put it on your phone
 
-On the always-on computer:
+The app is a set of static files, so any static host works. Netlify is set up already (`netlify.toml`):
 
-```sh
-git clone https://github.com/grantpetersonkc-ui/pace-app && cd pace-app
-cp .env.example .env
-# edit .env: set PACE_PASSWORD, and PACE_SECRET_KEY from:
-python3 -c "import secrets; print(secrets.token_urlsafe(48))"
-docker compose up -d --build
-```
+1. Sign in at netlify.com with GitHub → Add new site → Import from Git → pick `pace-app`. Netlify reads the settings from `netlify.toml`; just deploy.
+2. Open the site address on your iPhone in Safari and wait for Today to appear (first load downloads about 14 MB, after which it works offline).
+3. Share → Add to Home Screen. Use the Home Screen icon from then on: it keeps its own storage, separate from Safari.
 
-The app listens on `127.0.0.1:8000` only. To reach it from your phone over HTTPS:
+Every push to `main` redeploys. Cloudflare Pages works too: base directory `web`, build `npm ci && npm run build`, output `dist`, `NODE_VERSION=22`.
 
-1. Install Tailscale on the computer and on your iPhone, signed in to the same account.
-2. In the Tailscale admin console (DNS page), turn on MagicDNS and HTTPS Certificates.
-3. On the computer: `tailscale serve --bg 8000`. It prints an address like `https://<computer>.<tailnet>.ts.net`.
-4. On the iPhone, open that address in Safari, sign in, then Share → Add to Home Screen.
+The site itself holds no personal data (the files are the same for anyone who opens the address); your plan and runs never leave the phone.
 
-Updating after a merged PR: `git pull && docker compose up -d --build`.
+## Logging runs
 
-Data lives in `./data` (SQLite database plus `backups/`, written nightly at 3:00 and kept for 14 days).
+Tap **+ Log** on Today or Runs. Type distance and time, or tap **Fill from a screenshot** and pick a screenshot of the activity summary: distance, moving time, average heart rate and date are read on the phone and filled in for you to check. Add effort (1–10) and how it felt; these drive the pace adjustments. A run is matched to the planned workout within a day of it.
+
+## Backups
+
+Settings → Backup → **Save backup** writes a JSON file you can keep in Files or iCloud Drive. **Restore** (or "Restore a backup" on the first screen of a fresh install) loads it back. Do this before deleting the app or switching phones; deleting the Home Screen app deletes its data.
 
 ## Develop
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/pytest                       # engine + API tests
+.venv/bin/pytest                    # engine + app layer tests
 
-cd web && npm ci && npm run dev        # http://localhost:5173, proxies /api to :8000
-# in another shell, from the repo root:
-PACE_PASSWORD=devpassword PACE_SECRET_KEY=dev-secret-key-1234567890 PACE_COOKIE_SECURE=false \
-  .venv/bin/uvicorn api.app:app --reload
+cd web && npm ci
+npm run dev                         # http://localhost:5173
+npm run build && npm run smoke      # production build, then run the bundled engine in Pyodide under Node
 ```
+
+`npm run dev` and `npm run build` first run `scripts/prepare.mjs`, which copies the engine (as `engine-bundle.json`), the Pyodide runtime and the OCR files into `web/public/` (git-ignored).
 
 Golden plan snapshots: after an intentional engine change, run `UPDATE_GOLDEN=1 .venv/bin/pytest tests/engine/test_golden.py` and review the diff.
 

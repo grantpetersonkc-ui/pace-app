@@ -31,9 +31,5 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
-
-  docker:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: docker build -t pace:ci .
+      - name: Engine runs inside Pyodide
+        run: node scripts/smoke.mjs

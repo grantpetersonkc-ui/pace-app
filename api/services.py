@@ -164,7 +164,7 @@ def serialize_workout(w: PlannedWorkout, plan: Plan, units: str, detail: bool = 
         "duration": format_duration(tot.seconds), "status": w.status, "hard": w.category in ("quality", "long", "race"),
         "moved": w.date != w.original_date,
     }
-    main = _main_pace(w.steps, paces, units)
+    main = _main_pace(w.steps, paces, units, easy_type=w.category in ("easy", "recovery", "long"))
     if main:
         view["main_pace"] = main
     if detail:
@@ -173,9 +173,10 @@ def serialize_workout(w: PlannedWorkout, plan: Plan, units: str, detail: bool = 
     return view
 
 
-def _main_pace(steps: list, paces: dict, units: str) -> dict | None:
-    """The pace of the defining work step (fastest zone in the workout)."""
-    order = ["R", "I", "RP", "T", "M", "E"]
+def _main_pace(steps: list, paces: dict, units: str, easy_type: bool = False) -> dict | None:
+    """Headline pace: easy/long runs show their main (easy) pace, not stride pace;
+    quality sessions show their fastest work zone."""
+    order = ["E", "M", "T", "RP", "I", "R"] if easy_type else ["R", "I", "RP", "T", "M", "E"]
     zones = set()
     for s in steps:
         for c in (s["steps"] if "repeat" in s else [s]):

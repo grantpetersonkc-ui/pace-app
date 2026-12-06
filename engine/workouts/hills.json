@@ -21,7 +21,6 @@
             {
               "kind": "work",
               "duration_s": 60,
-              "note": "strong uphill",
               "target": {
                 "effort": "hill"
               }
@@ -61,7 +60,6 @@
             {
               "kind": "work",
               "duration_s": 60,
-              "note": "strong uphill",
               "target": {
                 "effort": "hill"
               }
@@ -101,7 +99,6 @@
             {
               "kind": "work",
               "duration_s": 60,
-              "note": "strong uphill",
               "target": {
                 "effort": "hill"
               }
@@ -141,7 +138,6 @@
             {
               "kind": "work",
               "duration_s": 60,
-              "note": "strong uphill",
               "target": {
                 "effort": "hill"
               }

@@ -1,0 +1,3 @@
+# The engine itself uses only the Python standard library (it runs in Pyodide on the phone).
+pytest==9.2.0
+hypothesis==6.170.29

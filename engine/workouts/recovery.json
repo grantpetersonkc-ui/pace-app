@@ -1,0 +1,21 @@
+{
+  "id": "recovery",
+  "name": "Recovery",
+  "category": "recovery",
+  "description": "Very easy. Slower than you think; this run exists to help you absorb the hard days.",
+  "variants": [
+    {
+      "title": "Recovery",
+      "steps": [
+        {
+          "kind": "work",
+          "fill": true,
+          "note": "keep it very easy",
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    }
+  ]
+}

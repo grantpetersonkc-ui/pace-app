@@ -1,0 +1,199 @@
+{
+  "id": "cruise_intervals",
+  "name": "Cruise intervals",
+  "category": "quality",
+  "family": "threshold",
+  "description": "Threshold repeats with short jog breaks. Same effort as a tempo, broken up.",
+  "variants": [
+    {
+      "title": "Threshold 2\u00d71mi",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 2,
+          "steps": [
+            {
+              "kind": "work",
+              "distance_m": 1609,
+              "target": {
+                "zone": "T"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 60,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Threshold 3\u00d71mi",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 3,
+          "steps": [
+            {
+              "kind": "work",
+              "distance_m": 1609,
+              "target": {
+                "zone": "T"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 60,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Threshold 4\u00d71mi",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 4,
+          "steps": [
+            {
+              "kind": "work",
+              "distance_m": 1609,
+              "target": {
+                "zone": "T"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 60,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Threshold 5\u00d71mi",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 5,
+          "steps": [
+            {
+              "kind": "work",
+              "distance_m": 1609,
+              "target": {
+                "zone": "T"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 60,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Threshold 6\u00d71mi",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 6,
+          "steps": [
+            {
+              "kind": "work",
+              "distance_m": 1609,
+              "target": {
+                "zone": "T"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 60,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    }
+  ]
+}

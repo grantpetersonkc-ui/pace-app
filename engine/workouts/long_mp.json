@@ -1,0 +1,106 @@
+{
+  "id": "long_mp",
+  "name": "Long run, marathon-pace finish",
+  "category": "long",
+  "goals": [
+    "marathon"
+  ],
+  "description": "Easy for most of it, then settle into marathon pace for the final miles.",
+  "variants": [
+    {
+      "title": "Long run, last 2mi @ M",
+      "steps": [
+        {
+          "kind": "work",
+          "fill": true,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "distance_m": 3218,
+          "target": {
+            "zone": "M"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Long run, last 3mi @ M",
+      "steps": [
+        {
+          "kind": "work",
+          "fill": true,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "distance_m": 4827,
+          "target": {
+            "zone": "M"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Long run, last 4mi @ M",
+      "steps": [
+        {
+          "kind": "work",
+          "fill": true,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "distance_m": 6436,
+          "target": {
+            "zone": "M"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Long run, last 5mi @ M",
+      "steps": [
+        {
+          "kind": "work",
+          "fill": true,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "distance_m": 8045,
+          "target": {
+            "zone": "M"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Long run, last 6mi @ M",
+      "steps": [
+        {
+          "kind": "work",
+          "fill": true,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "distance_m": 9654,
+          "target": {
+            "zone": "M"
+          }
+        }
+      ]
+    }
+  ]
+}

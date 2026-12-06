@@ -1,0 +1,63 @@
+{
+  "id": "time_trial",
+  "name": "Time trial",
+  "category": "quality",
+  "family": "test",
+  "description": "Warm up well, then run the distance as fast as you can sustain evenly. This sets your training paces.",
+  "variants": [
+    {
+      "title": "1 mile time trial",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 2000,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "distance_m": 1609,
+          "target": {
+            "effort": "all-out"
+          },
+          "note": "even, hard effort"
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "5K time trial",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 2000,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "distance_m": 5000,
+          "note": "even, hard effort",
+          "target": {
+            "effort": "all-out"
+          }
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    }
+  ]
+}

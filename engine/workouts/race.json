@@ -1,0 +1,21 @@
+{
+  "id": "race",
+  "name": "Race day",
+  "category": "race",
+  "description": "Race day. Trust the training.",
+  "variants": [
+    {
+      "title": "Race",
+      "steps": [
+        {
+          "kind": "work",
+          "fill": true,
+          "note": "goal race",
+          "target": {
+            "zone": "RP"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -28,26 +28,19 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api\//],
+        // App shell + the Python runtime + engine: the whole app works offline after first load.
+        globPatterns: ["**/*.{js,mjs,css,html,svg,png,ico,webmanifest}", "pyodide/*.{wasm,zip,json}", "engine-bundle.json"],
+        // Text recognition files are large and only needed when reading a screenshot: cached on first use.
+        globIgnores: ["tesseract/**"],
+        maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
         runtimeCaching: [
           {
-            // today's workout and the plan stay readable offline
-            urlPattern: ({ url }) =>
-              /^\/api\/(today|plan|profile|workouts\/\d+|auth\/me)$/.test(url.pathname),
-            handler: "NetworkFirst",
-            method: "GET",
-            options: {
-              cacheName: "pace-api",
-              networkTimeoutSeconds: 4,
-              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 30 },
-              cacheableResponse: { statuses: [200] },
-            },
+            urlPattern: ({ url }) => url.pathname.startsWith("/tesseract/"),
+            handler: "CacheFirst",
+            options: { cacheName: "pace-ocr", cacheableResponse: { statuses: [200] } },
           },
         ],
       },
     }),
   ],
-  server: {
-    proxy: { "/api": "http://127.0.0.1:8000" },
-  },
 });

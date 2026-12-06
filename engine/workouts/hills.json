@@ -1,0 +1,169 @@
+{
+  "id": "hills",
+  "name": "Hill repeats",
+  "category": "quality",
+  "family": "hills",
+  "description": "Strong uphill effort, easy jog back down. Builds strength with less pounding than speed work.",
+  "variants": [
+    {
+      "title": "Hills 5\u00d760s",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 2000,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 5,
+          "steps": [
+            {
+              "kind": "work",
+              "duration_s": 60,
+              "note": "strong uphill",
+              "target": {
+                "effort": "hill"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 90,
+              "note": "jog down",
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Hills 6\u00d760s",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 2000,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 6,
+          "steps": [
+            {
+              "kind": "work",
+              "duration_s": 60,
+              "note": "strong uphill",
+              "target": {
+                "effort": "hill"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 90,
+              "note": "jog down",
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Hills 8\u00d760s",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 2000,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 8,
+          "steps": [
+            {
+              "kind": "work",
+              "duration_s": 60,
+              "note": "strong uphill",
+              "target": {
+                "effort": "hill"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 90,
+              "note": "jog down",
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Hills 10\u00d760s",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 2000,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 10,
+          "steps": [
+            {
+              "kind": "work",
+              "duration_s": 60,
+              "note": "strong uphill",
+              "target": {
+                "effort": "hill"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 90,
+              "note": "jog down",
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    }
+  ]
+}

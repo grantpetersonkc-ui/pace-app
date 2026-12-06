@@ -1,0 +1,199 @@
+{
+  "id": "vo2_intervals",
+  "name": "VO2 intervals",
+  "category": "quality",
+  "family": "interval",
+  "description": "Hard, controlled repeats. Hold the pace range; don't race the first one.",
+  "variants": [
+    {
+      "title": "Intervals 4\u00d7800m",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 2000,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 4,
+          "steps": [
+            {
+              "kind": "work",
+              "distance_m": 800,
+              "target": {
+                "zone": "I"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 120,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Intervals 5\u00d7800m",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 2000,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 5,
+          "steps": [
+            {
+              "kind": "work",
+              "distance_m": 800,
+              "target": {
+                "zone": "I"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 120,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Intervals 4\u00d71000m",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 2000,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 4,
+          "steps": [
+            {
+              "kind": "work",
+              "distance_m": 1000,
+              "target": {
+                "zone": "I"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 150,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Intervals 5\u00d71000m",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 2000,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 5,
+          "steps": [
+            {
+              "kind": "work",
+              "distance_m": 1000,
+              "target": {
+                "zone": "I"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 150,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Intervals 5\u00d71200m",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 2000,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 5,
+          "steps": [
+            {
+              "kind": "work",
+              "distance_m": 1200,
+              "target": {
+                "zone": "I"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 180,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    }
+  ]
+}

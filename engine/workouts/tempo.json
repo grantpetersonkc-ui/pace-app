@@ -1,0 +1,139 @@
+{
+  "id": "tempo",
+  "name": "Tempo",
+  "category": "quality",
+  "family": "threshold",
+  "description": "Comfortably hard: you could speak a few words, not sentences.",
+  "variants": [
+    {
+      "title": "Tempo 12min",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "duration_s": 720,
+          "target": {
+            "zone": "T"
+          }
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Tempo 15min",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "duration_s": 900,
+          "target": {
+            "zone": "T"
+          }
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Tempo 20min",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "duration_s": 1200,
+          "target": {
+            "zone": "T"
+          }
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Tempo 25min",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "duration_s": 1500,
+          "target": {
+            "zone": "T"
+          }
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Tempo 30min",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "duration_s": 1800,
+          "target": {
+            "zone": "T"
+          }
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    }
+  ]
+}

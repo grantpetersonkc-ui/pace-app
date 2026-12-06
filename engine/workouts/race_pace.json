@@ -1,0 +1,216 @@
+{
+  "id": "race_pace",
+  "name": "Race pace",
+  "category": "quality",
+  "family": "race_pace",
+  "description": "Practise goal race pace so it feels familiar on race day.",
+  "variants": [
+    {
+      "title": "Race pace 2\u00d71mi",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 2,
+          "steps": [
+            {
+              "kind": "work",
+              "distance_m": 1609,
+              "target": {
+                "zone": "RP"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 90,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Race pace 3\u00d71mi",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 3,
+          "steps": [
+            {
+              "kind": "work",
+              "distance_m": 1609,
+              "target": {
+                "zone": "RP"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 90,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Race pace 4\u00d71mi",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 4,
+          "steps": [
+            {
+              "kind": "work",
+              "distance_m": 1609,
+              "target": {
+                "zone": "RP"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 90,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ],
+      "goals": [
+        "10k",
+        "half",
+        "marathon"
+      ]
+    },
+    {
+      "title": "Race pace 4mi",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "distance_m": 6436,
+          "target": {
+            "zone": "RP"
+          }
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ],
+      "goals": [
+        "half",
+        "marathon"
+      ]
+    },
+    {
+      "title": "Race pace 6mi",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "distance_m": 9654,
+          "target": {
+            "zone": "RP"
+          }
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ],
+      "goals": [
+        "marathon"
+      ]
+    },
+    {
+      "title": "Race pace 8mi",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "distance_m": 12872,
+          "target": {
+            "zone": "RP"
+          }
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ],
+      "goals": [
+        "marathon"
+      ]
+    }
+  ]
+}

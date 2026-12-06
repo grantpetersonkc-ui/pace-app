@@ -1,0 +1,20 @@
+{
+  "id": "long",
+  "name": "Long run",
+  "category": "long",
+  "description": "Steady, easy effort the whole way. Fuel and hydrate on runs over 90 minutes.",
+  "variants": [
+    {
+      "title": "Long run",
+      "steps": [
+        {
+          "kind": "work",
+          "fill": true,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    }
+  ]
+}

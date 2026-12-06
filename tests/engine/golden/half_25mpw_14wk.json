@@ -1,0 +1,1710 @@
+{
+ "baseline_km": 40.23,
+ "goal": "half",
+ "race_date": "2027-03-13",
+ "start": "2026-12-07",
+ "vdot": 41.97,
+ "weeks": [
+  {
+   "actual_km": 39.39,
+   "index": 1,
+   "is_cutback": false,
+   "phase": "base",
+   "start": "2026-12-07",
+   "target_km": 40.23,
+   "workouts": [
+    {
+     "category": "easy",
+     "date": "2026-12-07",
+     "distance_km": 8.85,
+     "hard_seconds": 120,
+     "seconds": 3254,
+     "steps": [
+      {
+       "distance_m": 7481,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 6,
+       "steps": [
+        {
+         "duration_s": 20,
+         "kind": "work",
+         "note": "relaxed fast stride",
+         "target": {
+          "zone": "R"
+         }
+        },
+        {
+         "duration_s": 60,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy + strides"
+    },
+    {
+     "category": "quality",
+     "date": "2026-12-08",
+     "distance_km": 8.81,
+     "hard_seconds": 300,
+     "seconds": 3275,
+     "steps": [
+      {
+       "distance_m": 3600,
+       "kind": "warmup",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 5,
+       "steps": [
+        {
+         "duration_s": 60,
+         "kind": "work",
+         "note": "strong uphill",
+         "target": {
+          "effort": "hill"
+         }
+        },
+        {
+         "duration_s": 90,
+         "kind": "recovery",
+         "note": "jog down",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      },
+      {
+       "distance_m": 3209,
+       "kind": "cooldown",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "hills",
+     "title": "Hills 5\u00d760s"
+    },
+    {
+     "category": "easy",
+     "date": "2026-12-10",
+     "distance_km": 8.85,
+     "hard_seconds": 0,
+     "seconds": 3282,
+     "steps": [
+      {
+       "distance_m": 8851,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy"
+    },
+    {
+     "category": "long",
+     "date": "2026-12-12",
+     "distance_km": 12.88,
+     "hard_seconds": 0,
+     "seconds": 4774,
+     "steps": [
+      {
+       "distance_m": 12875,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "long",
+     "title": "Long run"
+    }
+   ]
+  },
+  {
+   "actual_km": 41.8,
+   "index": 2,
+   "is_cutback": false,
+   "phase": "base",
+   "start": "2026-12-14",
+   "target_km": 43.33,
+   "workouts": [
+    {
+     "category": "easy",
+     "date": "2026-12-14",
+     "distance_km": 11.27,
+     "hard_seconds": 120,
+     "seconds": 4149,
+     "steps": [
+      {
+       "distance_m": 9895,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 6,
+       "steps": [
+        {
+         "duration_s": 20,
+         "kind": "work",
+         "note": "relaxed fast stride",
+         "target": {
+          "zone": "R"
+         }
+        },
+        {
+         "duration_s": 60,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy + strides"
+    },
+    {
+     "category": "quality",
+     "date": "2026-12-15",
+     "distance_km": 5.59,
+     "hard_seconds": 720,
+     "seconds": 1920,
+     "steps": [
+      {
+       "duration_s": 1200,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "duration_s": 480,
+       "kind": "work",
+       "target": {
+        "zone": "M"
+       }
+      },
+      {
+       "duration_s": 240,
+       "kind": "work",
+       "target": {
+        "zone": "T"
+       }
+      }
+     ],
+     "template_id": "progression",
+     "title": "Progression 32min"
+    },
+    {
+     "category": "easy",
+     "date": "2026-12-17",
+     "distance_km": 11.27,
+     "hard_seconds": 0,
+     "seconds": 4177,
+     "steps": [
+      {
+       "distance_m": 11265,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy"
+    },
+    {
+     "category": "long",
+     "date": "2026-12-19",
+     "distance_km": 13.68,
+     "hard_seconds": 0,
+     "seconds": 5072,
+     "steps": [
+      {
+       "distance_m": 13679,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "long",
+     "title": "Long run"
+    }
+   ]
+  },
+  {
+   "actual_km": 44.62,
+   "index": 3,
+   "is_cutback": false,
+   "phase": "base",
+   "start": "2026-12-21",
+   "target_km": 45.98,
+   "workouts": [
+    {
+     "category": "easy",
+     "date": "2026-12-21",
+     "distance_km": 10.46,
+     "hard_seconds": 120,
+     "seconds": 3851,
+     "steps": [
+      {
+       "distance_m": 9090,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 6,
+       "steps": [
+        {
+         "duration_s": 20,
+         "kind": "work",
+         "note": "relaxed fast stride",
+         "target": {
+          "zone": "R"
+         }
+        },
+        {
+         "duration_s": 60,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy + strides"
+    },
+    {
+     "category": "quality",
+     "date": "2026-12-22",
+     "distance_km": 9.21,
+     "hard_seconds": 360,
+     "seconds": 3425,
+     "steps": [
+      {
+       "distance_m": 3600,
+       "kind": "warmup",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 6,
+       "steps": [
+        {
+         "duration_s": 60,
+         "kind": "work",
+         "note": "strong uphill",
+         "target": {
+          "effort": "hill"
+         }
+        },
+        {
+         "duration_s": 90,
+         "kind": "recovery",
+         "note": "jog down",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      },
+      {
+       "distance_m": 3209,
+       "kind": "cooldown",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "hills",
+     "title": "Hills 6\u00d760s"
+    },
+    {
+     "category": "easy",
+     "date": "2026-12-24",
+     "distance_km": 10.46,
+     "hard_seconds": 0,
+     "seconds": 3879,
+     "steps": [
+      {
+       "distance_m": 10461,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy"
+    },
+    {
+     "category": "long",
+     "date": "2026-12-26",
+     "distance_km": 14.48,
+     "hard_seconds": 0,
+     "seconds": 5371,
+     "steps": [
+      {
+       "distance_m": 14484,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "long",
+     "title": "Long run"
+    }
+   ]
+  },
+  {
+   "actual_km": 33.55,
+   "index": 4,
+   "is_cutback": true,
+   "phase": "base",
+   "start": "2026-12-28",
+   "target_km": 34.58,
+   "workouts": [
+    {
+     "category": "easy",
+     "date": "2026-12-28",
+     "distance_km": 8.05,
+     "hard_seconds": 120,
+     "seconds": 2955,
+     "steps": [
+      {
+       "distance_m": 6676,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 6,
+       "steps": [
+        {
+         "duration_s": 20,
+         "kind": "work",
+         "note": "relaxed fast stride",
+         "target": {
+          "zone": "R"
+         }
+        },
+        {
+         "duration_s": 60,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy + strides"
+    },
+    {
+     "category": "quality",
+     "date": "2026-12-29",
+     "distance_km": 6.99,
+     "hard_seconds": 900,
+     "seconds": 2400,
+     "steps": [
+      {
+       "duration_s": 1500,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "duration_s": 600,
+       "kind": "work",
+       "target": {
+        "zone": "M"
+       }
+      },
+      {
+       "duration_s": 300,
+       "kind": "work",
+       "target": {
+        "zone": "T"
+       }
+      }
+     ],
+     "template_id": "progression",
+     "title": "Progression 40min"
+    },
+    {
+     "category": "easy",
+     "date": "2026-12-31",
+     "distance_km": 8.05,
+     "hard_seconds": 0,
+     "seconds": 2984,
+     "steps": [
+      {
+       "distance_m": 8047,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy"
+    },
+    {
+     "category": "long",
+     "date": "2027-01-02",
+     "distance_km": 10.46,
+     "hard_seconds": 0,
+     "seconds": 3879,
+     "steps": [
+      {
+       "distance_m": 10461,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "long",
+     "title": "Long run"
+    }
+   ]
+  },
+  {
+   "actual_km": 48.03,
+   "index": 5,
+   "is_cutback": false,
+   "phase": "base",
+   "start": "2027-01-04",
+   "target_km": 49.08,
+   "workouts": [
+    {
+     "category": "easy",
+     "date": "2027-01-04",
+     "distance_km": 12.87,
+     "hard_seconds": 120,
+     "seconds": 4746,
+     "steps": [
+      {
+       "distance_m": 11504,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 6,
+       "steps": [
+        {
+         "duration_s": 20,
+         "kind": "work",
+         "note": "relaxed fast stride",
+         "target": {
+          "zone": "R"
+         }
+        },
+        {
+         "duration_s": 60,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy + strides"
+    },
+    {
+     "category": "quality",
+     "date": "2027-01-05",
+     "distance_km": 6.99,
+     "hard_seconds": 900,
+     "seconds": 2400,
+     "steps": [
+      {
+       "duration_s": 1500,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "duration_s": 600,
+       "kind": "work",
+       "target": {
+        "zone": "M"
+       }
+      },
+      {
+       "duration_s": 300,
+       "kind": "work",
+       "target": {
+        "zone": "T"
+       }
+      }
+     ],
+     "template_id": "progression",
+     "title": "Progression 40min"
+    },
+    {
+     "category": "easy",
+     "date": "2027-01-07",
+     "distance_km": 12.88,
+     "hard_seconds": 0,
+     "seconds": 4774,
+     "steps": [
+      {
+       "distance_m": 12875,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy"
+    },
+    {
+     "category": "long",
+     "date": "2027-01-09",
+     "distance_km": 15.29,
+     "hard_seconds": 0,
+     "seconds": 5669,
+     "steps": [
+      {
+       "distance_m": 15289,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "long",
+     "title": "Long run"
+    }
+   ]
+  },
+  {
+   "actual_km": 51.27,
+   "index": 6,
+   "is_cutback": false,
+   "phase": "build",
+   "start": "2027-01-11",
+   "target_km": 52.84,
+   "workouts": [
+    {
+     "category": "easy",
+     "date": "2027-01-11",
+     "distance_km": 10.46,
+     "hard_seconds": 120,
+     "seconds": 3851,
+     "steps": [
+      {
+       "distance_m": 9090,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 6,
+       "steps": [
+        {
+         "duration_s": 20,
+         "kind": "work",
+         "note": "relaxed fast stride",
+         "target": {
+          "zone": "R"
+         }
+        },
+        {
+         "duration_s": 60,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy + strides"
+    },
+    {
+     "category": "quality",
+     "date": "2027-01-12",
+     "distance_km": 13.45,
+     "hard_seconds": 1892,
+     "seconds": 4512,
+     "steps": [
+      {
+       "distance_m": 3209,
+       "kind": "warmup",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 4,
+       "steps": [
+        {
+         "distance_m": 1609,
+         "kind": "work",
+         "target": {
+          "zone": "T"
+         }
+        },
+        {
+         "duration_s": 60,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      },
+      {
+       "distance_m": 3209,
+       "kind": "cooldown",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "cruise_intervals",
+     "title": "Threshold 4\u00d71mi"
+    },
+    {
+     "category": "easy",
+     "date": "2027-01-14",
+     "distance_km": 10.46,
+     "hard_seconds": 0,
+     "seconds": 3879,
+     "steps": [
+      {
+       "distance_m": 10461,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy"
+    },
+    {
+     "category": "long",
+     "date": "2027-01-16",
+     "distance_km": 16.9,
+     "hard_seconds": 0,
+     "seconds": 6266,
+     "steps": [
+      {
+       "distance_m": 16898,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "long",
+     "title": "Long run"
+    }
+   ]
+  },
+  {
+   "actual_km": 55.75,
+   "index": 7,
+   "is_cutback": false,
+   "phase": "build",
+   "start": "2027-01-18",
+   "target_km": 56.33,
+   "workouts": [
+    {
+     "category": "easy",
+     "date": "2027-01-18",
+     "distance_km": 12.87,
+     "hard_seconds": 120,
+     "seconds": 4746,
+     "steps": [
+      {
+       "distance_m": 11504,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 6,
+       "steps": [
+        {
+         "duration_s": 20,
+         "kind": "work",
+         "note": "relaxed fast stride",
+         "target": {
+          "zone": "R"
+         }
+        },
+        {
+         "duration_s": 60,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy + strides"
+    },
+    {
+     "category": "quality",
+     "date": "2027-01-19",
+     "distance_km": 12.29,
+     "hard_seconds": 1078,
+     "seconds": 4203,
+     "steps": [
+      {
+       "distance_m": 3600,
+       "kind": "warmup",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 4,
+       "steps": [
+        {
+         "distance_m": 1000,
+         "kind": "work",
+         "target": {
+          "zone": "I"
+         }
+        },
+        {
+         "duration_s": 150,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      },
+      {
+       "distance_m": 3209,
+       "kind": "cooldown",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "vo2_intervals",
+     "title": "Intervals 4\u00d71000m"
+    },
+    {
+     "category": "easy",
+     "date": "2027-01-21",
+     "distance_km": 12.88,
+     "hard_seconds": 0,
+     "seconds": 4774,
+     "steps": [
+      {
+       "distance_m": 12875,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy"
+    },
+    {
+     "category": "long",
+     "date": "2027-01-23",
+     "distance_km": 17.7,
+     "hard_seconds": 0,
+     "seconds": 6564,
+     "steps": [
+      {
+       "distance_m": 17703,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "long",
+     "title": "Long run"
+    }
+   ]
+  },
+  {
+   "actual_km": 42.9,
+   "index": 8,
+   "is_cutback": true,
+   "phase": "build",
+   "start": "2027-01-25",
+   "target_km": 43.2,
+   "workouts": [
+    {
+     "category": "easy",
+     "date": "2027-01-25",
+     "distance_km": 8.85,
+     "hard_seconds": 120,
+     "seconds": 3254,
+     "steps": [
+      {
+       "distance_m": 7481,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 6,
+       "steps": [
+        {
+         "duration_s": 20,
+         "kind": "work",
+         "note": "relaxed fast stride",
+         "target": {
+          "zone": "R"
+         }
+        },
+        {
+         "duration_s": 60,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy + strides"
+    },
+    {
+     "category": "quality",
+     "date": "2027-01-26",
+     "distance_km": 11.52,
+     "hard_seconds": 1500,
+     "seconds": 3880,
+     "steps": [
+      {
+       "distance_m": 3209,
+       "kind": "warmup",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "duration_s": 1500,
+       "kind": "work",
+       "target": {
+        "zone": "T"
+       }
+      },
+      {
+       "distance_m": 3209,
+       "kind": "cooldown",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "tempo",
+     "title": "Tempo 25min"
+    },
+    {
+     "category": "easy",
+     "date": "2027-01-28",
+     "distance_km": 8.85,
+     "hard_seconds": 0,
+     "seconds": 3282,
+     "steps": [
+      {
+       "distance_m": 8851,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy"
+    },
+    {
+     "category": "long",
+     "date": "2027-01-30",
+     "distance_km": 13.68,
+     "hard_seconds": 0,
+     "seconds": 5072,
+     "steps": [
+      {
+       "distance_m": 13679,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "long",
+     "title": "Long run"
+    }
+   ]
+  },
+  {
+   "actual_km": 54.97,
+   "index": 9,
+   "is_cutback": false,
+   "phase": "build",
+   "start": "2027-02-01",
+   "target_km": 56.33,
+   "workouts": [
+    {
+     "category": "easy",
+     "date": "2027-02-01",
+     "distance_km": 12.87,
+     "hard_seconds": 120,
+     "seconds": 4746,
+     "steps": [
+      {
+       "distance_m": 11504,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 6,
+       "steps": [
+        {
+         "duration_s": 20,
+         "kind": "work",
+         "note": "relaxed fast stride",
+         "target": {
+          "zone": "R"
+         }
+        },
+        {
+         "duration_s": 60,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy + strides"
+    },
+    {
+     "category": "quality",
+     "date": "2027-02-02",
+     "distance_km": 11.52,
+     "hard_seconds": 1500,
+     "seconds": 3880,
+     "steps": [
+      {
+       "distance_m": 3209,
+       "kind": "warmup",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "duration_s": 1500,
+       "kind": "work",
+       "target": {
+        "zone": "T"
+       }
+      },
+      {
+       "distance_m": 3209,
+       "kind": "cooldown",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "tempo",
+     "title": "Tempo 25min"
+    },
+    {
+     "category": "easy",
+     "date": "2027-02-04",
+     "distance_km": 12.88,
+     "hard_seconds": 0,
+     "seconds": 4774,
+     "steps": [
+      {
+       "distance_m": 12875,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy"
+    },
+    {
+     "category": "long",
+     "date": "2027-02-06",
+     "distance_km": 17.7,
+     "hard_seconds": 0,
+     "seconds": 6564,
+     "steps": [
+      {
+       "distance_m": 17703,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "long",
+     "title": "Long run"
+    }
+   ]
+  },
+  {
+   "actual_km": 55.44,
+   "index": 10,
+   "is_cutback": false,
+   "phase": "peak",
+   "start": "2027-02-08",
+   "target_km": 56.33,
+   "workouts": [
+    {
+     "category": "easy",
+     "date": "2027-02-08",
+     "distance_km": 11.27,
+     "hard_seconds": 120,
+     "seconds": 4149,
+     "steps": [
+      {
+       "distance_m": 9895,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 6,
+       "steps": [
+        {
+         "duration_s": 20,
+         "kind": "work",
+         "note": "relaxed fast stride",
+         "target": {
+          "zone": "R"
+         }
+        },
+        {
+         "duration_s": 60,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy + strides"
+    },
+    {
+     "category": "quality",
+     "date": "2027-02-09",
+     "distance_km": 15.21,
+     "hard_seconds": 2365,
+     "seconds": 5045,
+     "steps": [
+      {
+       "distance_m": 3209,
+       "kind": "warmup",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 5,
+       "steps": [
+        {
+         "distance_m": 1609,
+         "kind": "work",
+         "target": {
+          "zone": "T"
+         }
+        },
+        {
+         "duration_s": 60,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      },
+      {
+       "distance_m": 3209,
+       "kind": "cooldown",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "cruise_intervals",
+     "title": "Threshold 5\u00d71mi"
+    },
+    {
+     "category": "easy",
+     "date": "2027-02-11",
+     "distance_km": 11.27,
+     "hard_seconds": 0,
+     "seconds": 4177,
+     "steps": [
+      {
+       "distance_m": 11265,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy"
+    },
+    {
+     "category": "long",
+     "date": "2027-02-13",
+     "distance_km": 17.7,
+     "hard_seconds": 0,
+     "seconds": 6564,
+     "steps": [
+      {
+       "distance_m": 17703,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "long",
+     "title": "Long run"
+    }
+   ]
+  },
+  {
+   "actual_km": 55.99,
+   "index": 11,
+   "is_cutback": false,
+   "phase": "peak",
+   "start": "2027-02-15",
+   "target_km": 56.33,
+   "workouts": [
+    {
+     "category": "easy",
+     "date": "2027-02-15",
+     "distance_km": 12.87,
+     "hard_seconds": 120,
+     "seconds": 4746,
+     "steps": [
+      {
+       "distance_m": 11504,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 6,
+       "steps": [
+        {
+         "duration_s": 20,
+         "kind": "work",
+         "note": "relaxed fast stride",
+         "target": {
+          "zone": "R"
+         }
+        },
+        {
+         "duration_s": 60,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy + strides"
+    },
+    {
+     "category": "quality",
+     "date": "2027-02-16",
+     "distance_km": 12.54,
+     "hard_seconds": 1800,
+     "seconds": 4180,
+     "steps": [
+      {
+       "distance_m": 3209,
+       "kind": "warmup",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "duration_s": 1800,
+       "kind": "work",
+       "target": {
+        "zone": "T"
+       }
+      },
+      {
+       "distance_m": 3209,
+       "kind": "cooldown",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "tempo",
+     "title": "Tempo 30min"
+    },
+    {
+     "category": "easy",
+     "date": "2027-02-18",
+     "distance_km": 12.88,
+     "hard_seconds": 0,
+     "seconds": 4774,
+     "steps": [
+      {
+       "distance_m": 12875,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy"
+    },
+    {
+     "category": "long",
+     "date": "2027-02-20",
+     "distance_km": 17.7,
+     "hard_seconds": 0,
+     "seconds": 6564,
+     "steps": [
+      {
+       "distance_m": 17703,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "long",
+     "title": "Long run"
+    }
+   ]
+  },
+  {
+   "actual_km": 56.31,
+   "index": 12,
+   "is_cutback": false,
+   "phase": "peak",
+   "start": "2027-02-22",
+   "target_km": 56.33,
+   "workouts": [
+    {
+     "category": "easy",
+     "date": "2027-02-22",
+     "distance_km": 12.87,
+     "hard_seconds": 120,
+     "seconds": 4746,
+     "steps": [
+      {
+       "distance_m": 11504,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 6,
+       "steps": [
+        {
+         "duration_s": 20,
+         "kind": "work",
+         "note": "relaxed fast stride",
+         "target": {
+          "zone": "R"
+         }
+        },
+        {
+         "duration_s": 60,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy + strides"
+    },
+    {
+     "category": "quality",
+     "date": "2027-02-23",
+     "distance_km": 12.85,
+     "hard_seconds": 1948,
+     "seconds": 4328,
+     "steps": [
+      {
+       "distance_m": 3209,
+       "kind": "warmup",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "distance_m": 6436,
+       "kind": "work",
+       "target": {
+        "zone": "RP"
+       }
+      },
+      {
+       "distance_m": 3209,
+       "kind": "cooldown",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "race_pace",
+     "title": "Race pace 4mi"
+    },
+    {
+     "category": "easy",
+     "date": "2027-02-25",
+     "distance_km": 12.88,
+     "hard_seconds": 0,
+     "seconds": 4774,
+     "steps": [
+      {
+       "distance_m": 12875,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy"
+    },
+    {
+     "category": "long",
+     "date": "2027-02-27",
+     "distance_km": 17.7,
+     "hard_seconds": 0,
+     "seconds": 6564,
+     "steps": [
+      {
+       "distance_m": 17703,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "long",
+     "title": "Long run"
+    }
+   ]
+  },
+  {
+   "actual_km": 38.61,
+   "index": 13,
+   "is_cutback": false,
+   "phase": "taper",
+   "start": "2027-03-01",
+   "target_km": 39.41,
+   "workouts": [
+    {
+     "category": "easy",
+     "date": "2027-03-01",
+     "distance_km": 7.24,
+     "hard_seconds": 120,
+     "seconds": 2657,
+     "steps": [
+      {
+       "distance_m": 5872,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 6,
+       "steps": [
+        {
+         "duration_s": 20,
+         "kind": "work",
+         "note": "relaxed fast stride",
+         "target": {
+          "zone": "R"
+         }
+        },
+        {
+         "duration_s": 60,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy + strides"
+    },
+    {
+     "category": "quality",
+     "date": "2027-03-02",
+     "distance_km": 12.05,
+     "hard_seconds": 1948,
+     "seconds": 4031,
+     "steps": [
+      {
+       "distance_m": 2809,
+       "kind": "warmup",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "distance_m": 6436,
+       "kind": "work",
+       "target": {
+        "zone": "RP"
+       }
+      },
+      {
+       "distance_m": 2809,
+       "kind": "cooldown",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "race_pace",
+     "title": "Race pace 4mi"
+    },
+    {
+     "category": "easy",
+     "date": "2027-03-04",
+     "distance_km": 7.24,
+     "hard_seconds": 0,
+     "seconds": 2685,
+     "steps": [
+      {
+       "distance_m": 7242,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy"
+    },
+    {
+     "category": "long",
+     "date": "2027-03-06",
+     "distance_km": 12.07,
+     "hard_seconds": 0,
+     "seconds": 4476,
+     "steps": [
+      {
+       "distance_m": 12070,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "long",
+     "title": "Long run"
+    }
+   ]
+  },
+  {
+   "actual_km": 28.01,
+   "index": 14,
+   "is_cutback": false,
+   "phase": "taper",
+   "start": "2027-03-08",
+   "target_km": 28.15,
+   "workouts": [
+    {
+     "category": "easy",
+     "date": "2027-03-08",
+     "distance_km": 8.05,
+     "hard_seconds": 120,
+     "seconds": 2955,
+     "steps": [
+      {
+       "distance_m": 6676,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 6,
+       "steps": [
+        {
+         "duration_s": 20,
+         "kind": "work",
+         "note": "relaxed fast stride",
+         "target": {
+          "zone": "R"
+         }
+        },
+        {
+         "duration_s": 60,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy + strides"
+    },
+    {
+     "category": "quality",
+     "date": "2027-03-09",
+     "distance_km": 11.91,
+     "hard_seconds": 1461,
+     "seconds": 4111,
+     "steps": [
+      {
+       "distance_m": 3209,
+       "kind": "warmup",
+       "target": {
+        "zone": "E"
+       }
+      },
+      {
+       "repeat": 3,
+       "steps": [
+        {
+         "distance_m": 1609,
+         "kind": "work",
+         "target": {
+          "zone": "RP"
+         }
+        },
+        {
+         "duration_s": 90,
+         "kind": "recovery",
+         "target": {
+          "effort": "jog"
+         }
+        }
+       ]
+      },
+      {
+       "distance_m": 3209,
+       "kind": "cooldown",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "race_pace",
+     "title": "Race pace 3\u00d71mi"
+    },
+    {
+     "category": "easy",
+     "date": "2027-03-11",
+     "distance_km": 8.05,
+     "hard_seconds": 0,
+     "seconds": 2984,
+     "steps": [
+      {
+       "distance_m": 8047,
+       "kind": "work",
+       "target": {
+        "zone": "E"
+       }
+      }
+     ],
+     "template_id": "easy",
+     "title": "Easy"
+    },
+    {
+     "category": "race",
+     "date": "2027-03-13",
+     "distance_km": 21.1,
+     "hard_seconds": 6386,
+     "seconds": 6386,
+     "steps": [
+      {
+       "distance_m": 21098,
+       "kind": "work",
+       "note": "goal race",
+       "target": {
+        "zone": "RP"
+       }
+      }
+     ],
+     "template_id": "race",
+     "title": "Race: Half marathon"
+    }
+   ]
+  }
+ ]
+}

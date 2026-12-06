@@ -1,0 +1,161 @@
+{
+  "id": "reps",
+  "name": "Repetitions",
+  "category": "quality",
+  "family": "interval",
+  "description": "Short, fast and relaxed with full recovery. Focus on form.",
+  "variants": [
+    {
+      "title": "Reps 6\u00d7200m",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 2000,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 6,
+          "steps": [
+            {
+              "kind": "work",
+              "distance_m": 200,
+              "target": {
+                "zone": "R"
+              }
+            },
+            {
+              "kind": "recovery",
+              "distance_m": 200,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Reps 8\u00d7200m",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 2000,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 8,
+          "steps": [
+            {
+              "kind": "work",
+              "distance_m": 200,
+              "target": {
+                "zone": "R"
+              }
+            },
+            {
+              "kind": "recovery",
+              "distance_m": 200,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Reps 10\u00d7200m",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 2000,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 10,
+          "steps": [
+            {
+              "kind": "work",
+              "distance_m": 200,
+              "target": {
+                "zone": "R"
+              }
+            },
+            {
+              "kind": "recovery",
+              "distance_m": 200,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Reps 6\u00d7400m",
+      "steps": [
+        {
+          "kind": "warmup",
+          "distance_m": 2000,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 6,
+          "steps": [
+            {
+              "kind": "work",
+              "distance_m": 400,
+              "target": {
+                "zone": "R"
+              }
+            },
+            {
+              "kind": "recovery",
+              "distance_m": 400,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "cooldown",
+          "distance_m": 1609,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    }
+  ]
+}

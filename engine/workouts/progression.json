@@ -1,0 +1,113 @@
+{
+  "id": "progression",
+  "name": "Progression run",
+  "category": "quality",
+  "family": "progression",
+  "description": "Start easy and finish at a comfortably hard effort.",
+  "variants": [
+    {
+      "title": "Progression 32min",
+      "steps": [
+        {
+          "kind": "work",
+          "duration_s": 1200,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "duration_s": 480,
+          "target": {
+            "zone": "M"
+          }
+        },
+        {
+          "kind": "work",
+          "duration_s": 240,
+          "target": {
+            "zone": "T"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Progression 40min",
+      "steps": [
+        {
+          "kind": "work",
+          "duration_s": 1500,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "duration_s": 600,
+          "target": {
+            "zone": "M"
+          }
+        },
+        {
+          "kind": "work",
+          "duration_s": 300,
+          "target": {
+            "zone": "T"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Progression 48min",
+      "steps": [
+        {
+          "kind": "work",
+          "duration_s": 1800,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "duration_s": 720,
+          "target": {
+            "zone": "M"
+          }
+        },
+        {
+          "kind": "work",
+          "duration_s": 360,
+          "target": {
+            "zone": "T"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Progression 58min",
+      "steps": [
+        {
+          "kind": "work",
+          "duration_s": 2100,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "kind": "work",
+          "duration_s": 900,
+          "target": {
+            "zone": "M"
+          }
+        },
+        {
+          "kind": "work",
+          "duration_s": 480,
+          "target": {
+            "zone": "T"
+          }
+        }
+      ]
+    }
+  ]
+}

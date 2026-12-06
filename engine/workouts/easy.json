@@ -1,0 +1,52 @@
+{
+  "id": "easy",
+  "name": "Easy",
+  "category": "easy",
+  "description": "Conversational effort. You should be able to talk in full sentences.",
+  "variants": [
+    {
+      "title": "Easy",
+      "steps": [
+        {
+          "kind": "work",
+          "fill": true,
+          "target": {
+            "zone": "E"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Easy + strides",
+      "steps": [
+        {
+          "kind": "work",
+          "fill": true,
+          "target": {
+            "zone": "E"
+          }
+        },
+        {
+          "repeat": 6,
+          "steps": [
+            {
+              "kind": "work",
+              "duration_s": 20,
+              "note": "relaxed fast stride",
+              "target": {
+                "zone": "R"
+              }
+            },
+            {
+              "kind": "recovery",
+              "duration_s": 60,
+              "target": {
+                "effort": "jog"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

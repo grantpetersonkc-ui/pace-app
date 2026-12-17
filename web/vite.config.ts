@@ -10,7 +10,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icons/*.png", "splash/*.png"],
+      includeAssets: ["icons/*.png", "splash/*.png", "apple-touch-icon*.png"],
       manifest: {
         name: "Pace",
         short_name: "Pace",
@@ -22,9 +22,9 @@ export default defineConfig({
         background_color: "#000000",
         theme_color: "#000000",
         icons: [
-          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-          { src: "/icons/icon-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: "/icons/icon-192.png?v=2", sizes: "192x192", type: "image/png" },
+          { src: "/icons/icon-512.png?v=2", sizes: "512x512", type: "image/png" },
+          { src: "/icons/icon-512-maskable.png?v=2", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
       workbox: {

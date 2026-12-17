@@ -1,32 +1,133 @@
 @import "tailwindcss";
 
-@theme {
-  --color-ink: #0b0f14;
-  --color-panel: #141a22;
-  --color-panel-2: #1b232d;
-  --color-line: #253040;
-  --color-accent: #c6f432;
-  --font-sans: ui-sans-serif, -apple-system, "SF Pro Text", system-ui, sans-serif;
+/* Pace design tokens. Dark is the default; Settings › Theme sets data-theme on <html>. */
+:root {
+  color-scheme: dark;
+  --bg: #000000; --surface: #121212; --raised: #1c1c1c; --line: #2a2a2a;
+  --ink: #ffffff; --muted: #a3a3a3; --dim: #8f8f8f;
+  --accent: #ff5a1f; --accent-text: #ff5a1f; --accent-tint: #2b1209;
+  --easy: #2f8cff; --easy-text: #7db8ff; --easy-tint: #0f1e33;
+  --thr: #ffb020; --thr-text: #ffc04d; --thr-tint: #221906;
+  --long: #a37bff; --long-text: #c4b2ff; --long-tint: #1e1733;
+  --bad: #ff4d6a; --bad-text: #ff8fa3; --bad-tint: #2a0c13;
+  --good: #3ddc84;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f4f2; --surface: #ffffff; --raised: #e9e9e5; --line: #d6d6d1;
+  --ink: #0a0a0a; --muted: #555555; --dim: #666666;
+  --accent: #ff5a1f; --accent-text: #c2410c; --accent-tint: #ffe8de;
+  --easy: #2f8cff; --easy-text: #1d5fb0; --easy-tint: #e1ecfa;
+  --thr: #f5a000; --thr-text: #9a5a00; --thr-tint: #fdf0d5;
+  --long: #8a6bf0; --long-text: #5b3fc4; --long-tint: #ece6ff;
+  --bad: #e11d48; --bad-text: #be123c; --bad-tint: #fde4ea;
+  --good: #15803d;
 }
 
-html, body, #root {
-  background: var(--color-ink);
-  color: #e6edf3;
-  min-height: 100%;
-  -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: none;
+@theme inline {
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-raised: var(--raised); --color-line: var(--line);
+  --color-ink: var(--ink); --color-muted: var(--muted); --color-dim: var(--dim);
+  --color-accent: var(--accent); --color-accent-text: var(--accent-text); --color-accent-tint: var(--accent-tint);
+  --color-easy: var(--easy); --color-easy-text: var(--easy-text); --color-easy-tint: var(--easy-tint);
+  --color-thr: var(--thr); --color-thr-text: var(--thr-text); --color-thr-tint: var(--thr-tint);
+  --color-long: var(--long); --color-long-text: var(--long-text); --color-long-tint: var(--long-tint);
+  --color-bad: var(--bad); --color-bad-text: var(--bad-text); --color-bad-tint: var(--bad-tint);
+  --color-good: var(--good);
+  --font-sans: Inter, ui-sans-serif, -apple-system, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", ui-sans-serif, sans-serif;
 }
 
-body {
-  -webkit-font-smoothing: antialiased;
-}
-
-.pt-safe { padding-top: max(env(safe-area-inset-top), 0.75rem); }
+html, body, #root { background: var(--bg); color: var(--ink); min-height: 100%; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+body { -webkit-font-smoothing: antialiased; margin: 0; }
+.display { font-family: var(--font-display); font-style: italic; font-weight: 800; text-transform: uppercase; line-height: 1; }
+.cap { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.pt-safe { padding-top: max(env(safe-area-inset-top), 1rem); }
 .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0.5rem); }
 .pl-safe { padding-left: env(safe-area-inset-left); }
 .pr-safe { padding-right: env(safe-area-inset-right); }
-
-input, select, button, textarea { font: inherit; }
-/* iOS zooms inputs under 16px */
+@layer base { input, select, button, textarea { font: inherit; } }
 input, select, textarea { font-size: 16px; }
 .tabular { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* the running stick figure (Generating your plan) */
+.rl g, .rl { transform-box: view-box; }
+.thA, .thB { transform-origin: 100px 104px; } .shA, .shB { transform-origin: 100px 138px; }
+.uaN, .uaF { transform-origin: 106.6px 68px; } .faN, .faF { transform-origin: 106.6px 92px; }
+.thA { transform: rotate(-25deg); animation: thigh .7s linear infinite; } .shA { transform: rotate(10deg); animation: shin .7s linear infinite; }
+.thB { transform: rotate(15deg); animation: thigh .7s linear -.35s infinite; } .shB { transform: rotate(75deg); animation: shin .7s linear -.35s infinite; }
+.uaN { transform: rotate(35deg); animation: uarm .7s ease-in-out infinite; } .faN { transform: rotate(-60deg); animation: farm .7s ease-in-out infinite; }
+.uaF { transform: rotate(-30deg); animation: uarm .7s ease-in-out -.35s infinite; } .faF { transform: rotate(-100deg); animation: farm .7s ease-in-out -.35s infinite; }
+.rl { animation: bob .35s linear infinite; } .track { animation: track .2s linear infinite; }
+@keyframes thigh { 0%,100% { transform: rotate(-25deg) } 12.5% { transform: rotate(-15deg) } 25% { transform: rotate(0deg) } 37.5% { transform: rotate(20deg) } 50% { transform: rotate(15deg) } 62.5% { transform: rotate(-10deg) } 75% { transform: rotate(-35deg) } 87.5% { transform: rotate(-35deg) } }
+@keyframes shin { 0%,100% { transform: rotate(10deg) } 12.5% { transform: rotate(35deg) } 25% { transform: rotate(30deg) } 37.5% { transform: rotate(20deg) } 50% { transform: rotate(75deg) } 62.5% { transform: rotate(105deg) } 75% { transform: rotate(80deg) } 87.5% { transform: rotate(35deg) } }
+@keyframes uarm { 0%,100% { transform: rotate(35deg) } 50% { transform: rotate(-30deg) } }
+@keyframes farm { 0%,100% { transform: rotate(-60deg) } 50% { transform: rotate(-100deg) } }
+@keyframes bob { 0%,100% { transform: translateY(0) } 25% { transform: translateY(3px) } 50% { transform: translateY(1px) } 75% { transform: translateY(-4px) } }
+@keyframes track { to { stroke-dashoffset: -40 } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* iPhone-style time wheels */
+.wheel { scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent); }
+.wheel::-webkit-scrollbar { display: none; }
+
+.toast-in { animation: toast-in .22s ease-out; }
+@keyframes toast-in { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .toast-in { animation: none; } }
+
+/* ---------------------------------------------------------------- motion & feel */
+html { -webkit-tap-highlight-color: transparent; }
+body { overscroll-behavior-y: none; }
+button, a, [role="button"] { touch-action: manipulation; }
+button { transition: transform .14s cubic-bezier(.2,.8,.2,1), background-color .2s, border-color .2s, color .2s, opacity .2s, box-shadow .2s; }
+button:active:not(:disabled) { transform: scale(.97); }
+.no-press:active:not(:disabled) { transform: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pg-fwd  { animation: pg-fwd .34s cubic-bezier(.2,.8,.2,1); }
+  .pg-back { animation: pg-back .34s cubic-bezier(.2,.8,.2,1); }
+  .pg-fade { animation: pg-fade .24s ease-out; }
+  .wk-next { animation: wk-next .3s cubic-bezier(.2,.8,.2,1); }
+  .wk-prev { animation: wk-prev .3s cubic-bezier(.2,.8,.2,1); }
+
+  .stagger > * { animation: rise .42s cubic-bezier(.2,.8,.2,1) both; }
+  .stagger > *:nth-child(2) { animation-delay: .04s } .stagger > *:nth-child(3) { animation-delay: .08s }
+  .stagger > *:nth-child(4) { animation-delay: .12s } .stagger > *:nth-child(5) { animation-delay: .16s }
+  .stagger > *:nth-child(6) { animation-delay: .2s }  .stagger > *:nth-child(7) { animation-delay: .24s }
+  .stagger > *:nth-child(8) { animation-delay: .27s } .stagger > *:nth-child(n+9) { animation-delay: .3s }
+
+  .grow-x { animation: grow-x .8s cubic-bezier(.2,.8,.2,1) .1s both; transform-origin: left center; }
+  .grow-y { animation: grow-y .7s cubic-bezier(.2,.8,.2,1) both; transform-origin: center bottom; }
+  .grow-y:nth-child(2n) { animation-delay: .03s } .grow-y:nth-child(3n) { animation-delay: .06s }
+
+  .sheet-backdrop { animation: fade-in .25s ease-out both; }
+  .sheet-panel { animation: sheet-up .36s cubic-bezier(.2,.9,.25,1) both; }
+  .sheet-closing .sheet-backdrop { animation: fade-out .2s ease-in both; }
+  .sheet-closing .sheet-panel { animation: sheet-down .22s cubic-bezier(.4,0,1,1) both; }
+
+  .toast-out { animation: toast-out .18s ease-in both; }
+  .pop { animation: pop .38s cubic-bezier(.3,1.6,.5,1) both; }
+  .spin-delay { animation: fade-in .2s ease-out .25s both; }
+  .tab-bump { animation: tab-bump .35s cubic-bezier(.3,1.6,.5,1); }
+}
+@keyframes pg-fwd  { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes pg-back { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@keyframes pg-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes wk-next { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
+@keyframes wk-prev { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes grow-y { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-down { from { transform: translateY(var(--drag, 0px)); } to { transform: translateY(100%); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(10px) scale(.98); } }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tab-bump { 0% { transform: scale(1); } 40% { transform: scale(1.18) translateY(-1px); } 100% { transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .draw { stroke-dasharray: 1; animation: draw 1s cubic-bezier(.2,.8,.2,1) .15s both; }
+}
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

@@ -25,3 +25,4 @@ web/dev-dist/
 web/public/engine-bundle.json
 web/public/pyodide/
 web/public/tesseract/
+*.tsbuildinfo

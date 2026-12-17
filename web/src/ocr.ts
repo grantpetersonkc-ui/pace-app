@@ -28,9 +28,9 @@ async function preprocess(file: File): Promise<HTMLCanvasElement> {
 export async function readScreenshot(file: File, onProgress?: (p: number) => void): Promise<string> {
   const [{ createWorker }, canvas] = await Promise.all([import("tesseract.js"), preprocess(file)]);
   const worker = await createWorker("eng", 1, {
-    workerPath: "/tesseract/worker.min.js",
-    corePath: "/tesseract/",
-    langPath: "/tesseract/lang",
+    workerPath: new URL("tesseract/worker.min.js", document.baseURI).href,
+    corePath: new URL("tesseract/", document.baseURI).href,
+    langPath: new URL("tesseract/lang", document.baseURI).href,
     workerBlobURL: false,
     logger: (m: { status: string; progress: number }) => {
       if (m.status === "recognizing text") onProgress?.(m.progress);

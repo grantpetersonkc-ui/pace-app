@@ -1,18 +1,21 @@
+import { parseTime, TimeWheel } from "./TimeWheel";
 import { useEffect, useRef, useState } from "react";
-import { api, type Feel, type LogResult, type Units, todayISO } from "../api";
+import { api, type Feel, type LogResult, type Plan, type Units, type Workout, todayISO } from "../api";
+import { addDays, CATEGORY_STYLE, fmtDay, paceVerdict, runPace } from "../format";
+import { toast } from "../toast";
 import { readScreenshot } from "../ocr";
 import { Button, Field, inputCls, Segmented, Sheet } from "./ui";
 
 export const FEELS: { value: Feel; label: string }[] = [
-  { value: "great", label: "Great" }, { value: "ok", label: "OK" }, { value: "rough", label: "Rough" }, { value: "pain", label: "Pain" },
+  { value: "great", label: "Great" }, { value: "ok", label: "Good" }, { value: "rough", label: "Rough" }, { value: "pain", label: "Pain" },
 ];
 
 export function RpePicker({ value, onChange }: { value: number | null; onChange: (n: number) => void }) {
   return (
-    <div className="grid grid-cols-10 gap-1">
+    <div className="grid grid-cols-5 gap-2">
       {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
         <button key={n} type="button" onClick={() => onChange(n)} aria-label={`Effort ${n}`}
-          className={`aspect-square rounded-lg text-sm tabular border ${value === n ? "bg-accent text-ink border-accent font-semibold" : "bg-panel-2 border-line text-slate-300"}`}>
+          className={`h-12 rounded-[10px] display text-[20px] border ${value === n ? "bg-accent text-white border-accent" : "bg-surface border-line text-ink"}`}>
           {n}
         </button>
       ))}
@@ -20,14 +23,15 @@ export function RpePicker({ value, onChange }: { value: number | null; onChange:
   );
 }
 
-const DUR_RE = /^\d{1,2}(:\d{2}){1,2}$/;
 
 export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
   open: boolean; onClose: () => void; units: Units; defaultDate?: string; onLogged?: (r: LogResult) => void;
 }) {
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const touched = useRef({ distance: false, duration: false });
   const [date, setDate] = useState(defaultDate ?? todayISO());
   const [distance, setDistance] = useState("");
-  const [duration, setDuration] = useState("");
+  const [duration, setDuration] = useState("30:00");
   const [hr, setHr] = useState("");
   const [rpe, setRpe] = useState<number | null>(null);
   const [feel, setFeel] = useState<Feel | null>(null);
@@ -36,10 +40,17 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [ocrOk, setOcrOk] = useState(true);
+  useEffect(() => {
+    fetch(new URL("tesseract/lang/eng.traineddata.gz", document.baseURI), { method: "HEAD" })
+      .then((r) => setOcrOk(r.ok)).catch(() => setOcrOk(false));
+  }, []);
 
   useEffect(() => {
     if (!open) return;
-    setDate(defaultDate ?? todayISO()); setDistance(""); setDuration(""); setHr(""); setRpe(null); setFeel(null);
+    touched.current = { distance: false, duration: false };
+    api.plan().then(setPlan).catch(() => setPlan(null));
+    setDate(defaultDate ?? todayISO()); setDistance(""); setDuration("30:00"); setHr(""); setRpe(null); setFeel(null);
     setSource("manual"); setOcr({ busy: false, progress: 0, note: null }); setError(null);
   }, [open, defaultDate]);
 
@@ -50,8 +61,8 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
     try {
       const text = await readScreenshot(file, (p) => setOcr((o) => ({ ...o, progress: p })));
       const f = await api.parseScreenshot(text, units);
-      if (f.distance !== undefined) setDistance(String(f.distance));
-      if (f.duration) setDuration(f.duration);
+      if (f.distance !== undefined) { touched.current.distance = true; setDistance(String(f.distance)); }
+      if (f.duration) { touched.current.duration = true; setDuration(f.duration); }
       if (f.avg_hr !== undefined) setHr(String(Math.round(f.avg_hr)));
       if (f.date_found) setDate(f.date > todayISO() ? todayISO() : f.date);
       setSource("screenshot");
@@ -69,7 +80,22 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
     }
   };
 
-  const valid = Number(distance) > 0 && DUR_RE.test(duration.trim()) && !!date;
+  // the planned workout this run will count as: same day first, else a day either side (as the engine matches)
+  const match: Workout | null = (() => {
+    const all = plan?.weeks.flatMap((w) => w.workouts) ?? [];
+    const open = all.filter((w) => w.status === "planned" || w.status === "missed");
+    return open.find((w) => w.date === date) ?? open.find((w) => w.date === addDays(date, -1)) ?? open.find((w) => w.date === addDays(date, 1)) ?? null;
+  })();
+  useEffect(() => {
+    if (!open || !match) return;
+    if (!touched.current.distance) setDistance(String(match.distance));
+    if (!touched.current.duration && match.seconds) {
+      const m = Math.round(match.seconds / 60);
+      setDuration(m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:00` : `${m}:00`);
+    }
+  }, [open, match?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const valid = Number(distance) > 0 && parseTime(duration).some((x) => x > 0) && !!date;
   const save = async () => {
     setBusy(true);
     setError(null);
@@ -79,6 +105,10 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
         rpe, feel, source,
       });
       onLogged?.(r);
+      const w = r.matched;
+      const verdict = w ? paceVerdict(w.category, w.main_pace, runPace(Number(distance), duration), units) : null;
+      const extra = [r.decision?.reason, verdict].filter(Boolean) as string[];
+      toast({ text: w ? `Logged · counts as ${w.title}` : "Run logged", warnings: extra, tone: verdict ? "warn" : "ok" });
       onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -91,20 +121,24 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
     <Sheet open={open} onClose={onClose} title="Log a run">
       <div className="space-y-4">
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
-        <Button kind="secondary" className="w-full" disabled={ocr.busy} onClick={() => fileRef.current?.click()}>
-          {ocr.busy ? `Reading screenshot… ${Math.round(ocr.progress * 100)}%` : "Fill from a screenshot"}
-        </Button>
-        {ocr.note && <p className="text-xs text-slate-400 -mt-2">{ocr.note}</p>}
+        {ocrOk ? (
+          <Button kind="secondary" className="w-full" disabled={ocr.busy} onClick={() => fileRef.current?.click()}>
+            {ocr.busy ? `Reading… ${Math.round(ocr.progress * 100)}%` : "Fill from a screenshot"}
+          </Button>
+        ) : <p className="text-xs text-muted">Reading screenshots works in the installed app. Type the run in here.</p>}
+        {ocr.note && <p className="text-xs text-muted -mt-2">{ocr.note}</p>}
 
         <Field label="Date"><input type="date" max={todayISO()} className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={`Distance (${units})`}>
-            <input inputMode="decimal" className={inputCls} placeholder="5.0" value={distance} onChange={(e) => setDistance(e.target.value)} />
-          </Field>
-          <Field label="Time">
-            <input inputMode="numeric" className={inputCls} placeholder="h:mm:ss" value={duration} onChange={(e) => setDuration(e.target.value)} />
-          </Field>
+        <div className={`-mt-2 rounded-xl px-3.5 py-2.5 text-sm flex items-center gap-2.5 ${match ? "bg-accent-tint" : "bg-surface"}`}>
+          {match ? <>
+            <span className={`w-1 self-stretch rounded ${CATEGORY_STYLE[match.category].bar}`} />
+            <span className="flex-1">Counts as <b>{match.title}</b>{match.date !== date ? ` (${fmtDay(match.date, { weekday: "short" })})` : ""} · {match.distance} {units} planned</span>
+          </> : <span className="text-muted">Nothing planned around this day. It's logged as an extra run and still counts toward your fitness.</span>}
         </div>
+        <Field label={`Distance (${units})`}>
+          <input inputMode="decimal" className={inputCls} placeholder="5.0" value={distance} onChange={(e) => { touched.current.distance = true; setDistance(e.target.value); }} />
+        </Field>
+        <Field group label="Time"><TimeWheel label="Run time" value={duration} onChange={(v) => { touched.current.duration = true; setDuration(v); }} /></Field>
         <Field label="Avg heart rate (optional)">
           <input inputMode="numeric" className={inputCls} placeholder="bpm" value={hr} onChange={(e) => setHr(e.target.value.replace(/\D/g, ""))} />
         </Field>
@@ -114,8 +148,8 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
         <Field group label="How did it feel?">
           <Segmented value={feel ?? ("" as Feel)} onChange={setFeel} options={FEELS} />
         </Field>
-        {feel === "pain" && <p className="text-xs text-amber-300">Pain is logged and holds your paces back from increasing. If it persists, rest and get it checked.</p>}
-        {error && <p className="text-sm text-rose-300">{error}</p>}
+        {feel === "pain" && <p className="text-xs text-bad-text">Pain is logged and holds your paces back from increasing. If it persists, rest and get it checked.</p>}
+        {error && <p className="text-sm text-bad-text">{error}</p>}
         <Button className="w-full" disabled={!valid || busy} onClick={save}>{busy ? "Saving…" : "Save run"}</Button>
       </div>
     </Sheet>

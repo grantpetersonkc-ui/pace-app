@@ -1,88 +1,82 @@
 import { useState } from "react";
-import { api, type LogResult } from "../api";
+import { api } from "../api";
 import { LogRunSheet } from "../components/LogRunSheet";
-import { ResultCard } from "./Home";
-import { Button, Card, Chip, ErrorBox, Screen, Spinner } from "../components/ui";
-import { Steps } from "../components/Steps";
 import { MoveSheet } from "../components/MoveSheet";
-import { addDays, CATEGORY_STYLE, STATUS_LABEL, fmtDay, fmtDist, isoDate, weekday, ZONE_STYLE } from "../format";
-import { back } from "../router";
+import { Shape } from "../components/Shape";
+import { Steps } from "../components/Steps";
+import { Button, ErrorBox, Note, Screen, Spinner } from "../components/ui";
+import { CATEGORY_STYLE, fmtDay, parseDate, speedFromPace, todayStr } from "../format";
+import { navigate } from "../router";
 import { useAsync } from "../useAsync";
 
 export function WorkoutDetail({ id }: { id: number }) {
   const w = useAsync(() => api.workout(id), [id]);
   const plan = useAsync(api.plan);
   const profile = useAsync(api.profile);
+  const changes = useAsync(api.changes);
   const [moveOpen, setMoveOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
-  const [result, setResult] = useState<LogResult | null>(null);
-  const backBtn = <button onClick={() => back("/plan")} className="text-accent min-h-11 pr-3">‹ Back</button>;
+  const back = { label: "Back", to: "/plan" };
 
-  if (w.loading && !w.data) return <Screen title="Workout" left={backBtn}><Spinner /></Screen>;
-  if (w.error && !w.data) return <Screen title="Workout" left={backBtn}><ErrorBox message={w.error} onRetry={w.reload} /></Screen>;
-  const d = w.data!;
-  const units = plan.data?.units ?? profile.data?.units ?? "mi";
-  const style = CATEGORY_STYLE[d.category];
-  const weekStart = addDays(d.date, -weekday(d.date));
-  const week = plan.data?.weeks.find((wk) => wk.start === weekStart);
-  const canMove = d.category !== "race" && d.date >= isoDate(new Date()) && !!week && d.status === "planned";
-  const canLog = d.category !== "race" && !d.run && d.date <= isoDate(new Date());
+  if (w.loading && !w.data) return <Screen back={back}><Spinner /></Screen>;
+  if (w.error && !w.data) return <Screen back={back}><ErrorBox message={w.error} onRetry={w.reload} /></Screen>;
+  const x = w.data!;
+  const u = plan.data?.units ?? "mi";
+  const week = plan.data?.weeks.find((wk) => wk.workouts.some((o) => o.id === x.id));
+  const mins = Math.round(x.seconds / 60);
+  const planned = x.status === "planned";
+  const isFuture = x.date > todayStr();
+  const recentPace = changes.data?.find((c) => ["Paces faster", "Paces eased", "Time trial", "New race result", "Paces held"].includes(c.what)
+    && (parseDate(x.date).getTime() - parseDate(c.date).getTime()) / 864e5 < 14);
+  const effort = x.category === "quality" ? "hard effort" : x.category === "long" ? "steady, easy" : x.category === "race" ? "race day" : "easy effort";
 
   return (
-    <Screen title={fmtDay(d.date, { weekday: "long", month: "short", day: "numeric" })} left={backBtn}>
-      <Card>
-        <div className="flex gap-2 mb-2">
-          <Chip className={style.chip}>{style.label}</Chip>
-          {d.moved && <Chip className="bg-line text-slate-300">Moved</Chip>}
-          {d.status !== "planned" && <Chip className={d.status === "missed" ? "bg-line text-slate-400" : "bg-accent/15 text-accent"}>{STATUS_LABEL[d.status] ?? d.status}</Chip>}
-        </div>
-        <h2 className="text-2xl font-bold">{d.title}</h2>
-        <div className="grid grid-cols-3 gap-2 mt-4 text-center">
-          <Stat label="Distance" value={fmtDist(d.distance, units, 2)} />
-          <Stat label="Est. time" value={d.duration} />
-          <Stat label="Pace" value={d.main_pace ? `${d.main_pace.fast}–${d.main_pace.slow}` : "Effort"}
-            className={d.main_pace ? ZONE_STYLE[d.main_pace.zone] : ""} />
-        </div>
-        {d.description && <p className="text-sm text-slate-300 mt-4">{d.description}</p>}
-      </Card>
-      {result && <ResultCard result={result} onClose={() => setResult(null)} />}
-      {d.run && (
-        <Card>
-          <h3 className="font-semibold mb-2">Your run</h3>
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <Stat label="Distance" value={fmtDist(d.run.distance, units, 2)} />
-            <Stat label="Time" value={d.run.duration} />
-            <Stat label="Pace" value={d.run.pace ?? "–"} />
+    <Screen back={back} tabs>
+      <div className="flex justify-between items-center -mt-2">
+        <p className={`cap ${CATEGORY_STYLE[x.category].text}`}>{CATEGORY_STYLE[x.category].label}{x.treadmill ? " · treadmill" : ""}</p>
+        <p className="text-[13px] text-muted">{fmtDay(x.date)}</p>
+      </div>
+      <header>
+        <h1 className="display text-[34px] font-black">{x.title}</h1>
+        <p className="text-[15px] text-ink/80 mt-1.5">{x.distance} {u} · about {mins} min · {effort}</p>
+      </header>
+      {x.steps && <Shape steps={x.steps} minutes={mins} label={`Workout shape for ${x.title}`} />}
+      {x.main_pace && x.treadmill && <Note tone="thr">Treadmill: {x.main_pace.label.toLowerCase()} is {speedFromPace(x.main_pace.slow, u).split(" ")[0]}–{speedFromPace(x.main_pace.fast, u)}. Set a 1% incline.</Note>}
+
+      <section aria-label="Steps" className="space-y-2">
+        <h2 className="display text-[22px]">Steps</h2>
+        {x.steps && <Steps steps={x.steps} units={u} treadmill={!!x.treadmill} />}
+      </section>
+      {x.description && <p className="text-sm text-muted">{x.description}</p>}
+      {recentPace && planned && <Note>{recentPace.reason}</Note>}
+
+      {x.run && (
+        <button onClick={() => navigate(`/run/${x.run!.id}`)} className="w-full text-left rounded-[14px] bg-surface p-4">
+          <p className="cap !text-good">{x.status === "completed" ? "Done" : "Partly done"}</p>
+          <p className="text-[15px] font-semibold mt-1">{x.run.distance} {u} · {x.run.duration}{x.run.pace ? ` · ${x.run.pace}/${u}` : ""}</p>
+          <p className="text-sm text-accent-text font-semibold mt-1">Run summary ›</p>
+        </button>
+      )}
+      {x.status === "missed" && <Note tone="bad">Missed. <button className="font-bold underline" onClick={() => navigate("/missed")}>Decide what happens</button></Note>}
+
+      {planned && x.category === "race" && <Button className="w-full" onClick={() => navigate("/race")}>Race plan</Button>}
+      {planned && x.category !== "race" && (
+        <div className="space-y-2.5 pt-1">
+          {!isFuture && <Button className="w-full" onClick={() => setLogOpen(true)}>Log this run</Button>}
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button kind="secondary" onClick={() => navigate(`/swap/${x.id}`)}>Swap</Button>
+            <Button kind="secondary" onClick={() => setMoveOpen(true)}>Move day</Button>
           </div>
-          <p className="text-xs text-slate-500 mt-2">
-            {[d.run.avg_hr ? `${Math.round(d.run.avg_hr)} bpm` : null, d.run.rpe ? `RPE ${d.run.rpe}` : null, d.run.feel,
-              d.run.hit === true ? "on target" : d.run.hit === false ? "off target" : null].filter(Boolean).join(" · ")}
-          </p>
-        </Card>
+          <Button kind="secondary" className="w-full" onClick={() => navigate("/ease")}>Not feeling 100%</Button>
+        </div>
       )}
-      {canLog && <Button className="w-full" onClick={() => setLogOpen(true)}>Log this run</Button>}
-      {d.steps && (
-        <Card>
-          <h3 className="font-semibold mb-1">Steps</h3>
-          <Steps steps={d.steps} units={units} />
-        </Card>
-      )}
-      {canMove && <Button kind="secondary" className="w-full" onClick={() => setMoveOpen(true)}>Move to another day</Button>}
-      {week && (
-        <MoveSheet open={moveOpen} workout={d} weekStart={week.start} weekWorkouts={week.workouts}
-          restDays={profile.data?.rest_days ?? []} onClose={() => setMoveOpen(false)}
-          onMoved={() => { void w.reload(); void plan.reload(); }} />
-      )}
-      <LogRunSheet open={logOpen} onClose={() => setLogOpen(false)} units={units} defaultDate={d.date} onLogged={setResult} />
-    </Screen>
-  );
-}
 
-function Stat({ label, value, className = "" }: { label: string; value: string; className?: string }) {
-  return (
-    <div className="rounded-xl bg-panel-2 py-2">
-      <div className={`font-semibold tabular ${className}`}>{value}</div>
-      <div className="text-[11px] text-slate-500">{label}</div>
-    </div>
+      {week && profile.data && (
+        <MoveSheet workout={x} weekStart={week.start} weekWorkouts={week.workouts} restDays={profile.data.rest_days}
+          open={moveOpen} onClose={() => setMoveOpen(false)} onMoved={() => void w.reload()} />
+      )}
+      <LogRunSheet open={logOpen} onClose={() => setLogOpen(false)} units={u} defaultDate={x.date}
+        onLogged={(r) => { if (r.matched) navigate(`/workout/${r.matched.id}`, true); }} />
+    </Screen>
   );
 }

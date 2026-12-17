@@ -41,23 +41,57 @@ export const PHASE_LABEL: Record<string, string> = {
   base: "Base", build: "Build", peak: "Peak", taper: "Taper", maintain: "Maintain", reentry: "Re-entry",
 };
 
-export const CATEGORY_STYLE: Record<Category, { label: string; dot: string; chip: string }> = {
-  easy: { label: "Easy", dot: "bg-emerald-400", chip: "bg-emerald-400/15 text-emerald-300" },
-  recovery: { label: "Recovery", dot: "bg-teal-300", chip: "bg-teal-300/15 text-teal-200" },
-  long: { label: "Long", dot: "bg-sky-400", chip: "bg-sky-400/15 text-sky-300" },
-  quality: { label: "Quality", dot: "bg-amber-400", chip: "bg-amber-400/15 text-amber-300" },
-  race: { label: "Race", dot: "bg-fuchsia-400", chip: "bg-fuchsia-400/15 text-fuchsia-300" },
+/** Colour tokens per workout type: bar (solid), text, tint (background). */
+export const CATEGORY_STYLE: Record<Category, { label: string; bar: string; text: string; tint: string }> = {
+  easy: { label: "Easy", bar: "bg-easy", text: "text-easy-text", tint: "bg-easy-tint" },
+  recovery: { label: "Recovery", bar: "bg-easy", text: "text-easy-text", tint: "bg-easy-tint" },
+  long: { label: "Long", bar: "bg-long", text: "text-long-text", tint: "bg-long-tint" },
+  quality: { label: "Workout", bar: "bg-thr", text: "text-thr-text", tint: "bg-thr-tint" },
+  race: { label: "Race", bar: "bg-accent", text: "text-accent-text", tint: "bg-accent-tint" },
 };
 
 export const ZONE_STYLE: Record<Zone, string> = {
-  E: "text-emerald-300",
-  M: "text-sky-300",
-  T: "text-amber-300",
-  I: "text-orange-400",
-  R: "text-rose-400",
-  RP: "text-fuchsia-300",
+  E: "text-easy-text", M: "text-long-text", T: "text-thr-text", I: "text-accent-text", R: "text-bad-text", RP: "text-long-text",
 };
 
 export const STATUS_LABEL: Record<string, string> = {
-  planned: "Planned", completed: "Done", partial: "Partly done", missed: "Missed",
+  planned: "Planned", completed: "Done", partial: "Partly done", missed: "Missed", skipped: "Skipped",
+};
+
+/** "7:30" (min per mile) -> "8.0 mph"; km pace -> km/h. */
+export function speedFromPace(pace: string, units: Units): string {
+  const [m, sec] = pace.split(":").map(Number);
+  const perHour = 3600 / (m * 60 + (sec || 0));
+  return `${perHour.toFixed(1)} ${units === "mi" ? "mph" : "km/h"}`;
+}
+
+export function greeting(d = new Date()): string {
+  const h = d.getHours();
+  return h < 12 ? "Morning" : h < 17 ? "Afternoon" : "Evening";
+}
+
+export const FEEL_LABEL: Record<string, string> = { great: "Great", ok: "Good", rough: "Rough", pain: "Pain" };
+
+export function todayStr(): string { return isoDate(new Date()); }
+
+/** "9:41" -> 581 seconds */
+export function paceSecs(p: string | null | undefined): number | null {
+  if (!p) return null;
+  const [m, s] = p.split(":").map(Number);
+  return Number.isFinite(m) && Number.isFinite(s) ? m * 60 + s : null;
+}
+const fmtPace = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, "0")}`;
+
+/** Coaching note when an easy-type run was clearly too fast (Runna-style). Null when it was fine. */
+export function paceVerdict(category: string, target: { fast: string; slow: string } | undefined, runPace: string | null | undefined, units: Units): string | null {
+  const fast = paceSecs(target?.fast), slow = paceSecs(target?.slow), run = paceSecs(runPace);
+  if (fast == null || slow == null || run == null) return null;
+  if (["easy", "long", "recovery"].includes(category) && run < fast - 10)
+    return `${fmtPace(fast - run)}/${units} faster than your easy range (${target!.fast}–${target!.slow}). Easy days should feel easy; slowing down saves your legs for the hard sessions.`;
+  return null;
+}
+export const runPace = (distance: number, duration: string): string | null => {
+  const p = duration.split(":").map(Number);
+  const secs = p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1];
+  return distance > 0 && secs > 0 ? fmtPace(secs / distance) : null;
 };

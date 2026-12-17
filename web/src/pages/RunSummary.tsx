@@ -1,0 +1,91 @@
+import { useState } from "react";
+import { api } from "../api";
+import { CheckInSheet } from "../components/CheckIn";
+import { Button, ErrorBox, Field, inputCls, Note, Screen, Spinner, Stat } from "../components/ui";
+import { CATEGORY_STYLE, FEEL_LABEL, fmtDay, paceVerdict } from "../format";
+import { navigate } from "../router";
+import { useAsync } from "../useAsync";
+
+export function RunSummary({ id }: { id: number }) {
+  const runs = useAsync(api.runs);
+  const shoes = useAsync(api.shoes);
+  const run = runs.data?.find((r) => r.id === id) ?? null;
+  const w = useAsync(() => (run?.workout_id ? api.workout(run.workout_id) : Promise.resolve(null)), [run?.workout_id]);
+  const plan = useAsync(api.plan);
+  const [checkOpen, setCheckOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const back = { label: "Runs", to: "/runs" };
+  if (runs.loading && !runs.data) return <Screen back={back}><Spinner /></Screen>;
+  if (runs.error) return <Screen back={back}><ErrorBox message={runs.error} /></Screen>;
+  if (!run) return <Screen back={back} title="Run not found"><p className="text-muted">It may have been deleted.</p></Screen>;
+  const u = plan.data?.units ?? "mi";
+  const wk = w.data;
+  const cat = wk?.category ?? "easy";
+  return (
+    <Screen back={back} tabs={false}>
+      <div className="flex justify-between items-center -mt-2">
+        <p className={`cap ${CATEGORY_STYLE[cat].text}`}>{wk ? (run.hit === false ? "Workout · off target" : "Run complete") : "Run"}</p>
+        <p className="text-[13px] text-muted">{fmtDay(run.date)}{run.source === "screenshot" ? " · from screenshot" : ""}</p>
+      </div>
+      <h1 className="display text-[32px] font-black">{wk ? wk.title : "Unplanned run"}</h1>
+      <div className="grid grid-cols-3 gap-2">
+        <Stat label="Distance" value={run.distance} unit={u} />
+        <Stat label="Time" value={run.duration} />
+        <Stat label={run.avg_hr ? "Avg HR" : "Pace"} value={run.avg_hr ? Math.round(run.avg_hr) : run.pace ?? "–"} unit={run.avg_hr ? undefined : `/${u}`} />
+      </div>
+      {run.avg_hr && run.pace && <p className="text-sm text-muted -mt-2">Average pace {run.pace}/{u}</p>}
+
+      {wk && (
+        <section className="rounded-[14px] bg-surface p-4 space-y-2">
+          <div className="flex justify-between items-baseline">
+            <h2 className="display text-[20px]">Planned vs done</h2>
+            {wk.main_pace && <span className={`text-xs font-semibold ${CATEGORY_STYLE[cat].text}`}>target {wk.main_pace.fast}–{wk.main_pace.slow}</span>}
+          </div>
+          <Bar label="Distance" planned={wk.distance} done={run.distance} unit={u} />
+          {(() => { const v = paceVerdict(cat, wk.main_pace, run.pace, u); return v ? <Note tone="thr">{v}</Note> : null; })()}
+          {run.hit != null && (
+            <Note tone={run.hit ? "accent" : "thr"}>{run.hit ? "On target. That counts toward faster paces." : "Off target this time. One session doesn't change your paces; a pattern does."}</Note>
+          )}
+        </section>
+      )}
+
+      {run.rpe ? (
+        <div className="rounded-[14px] bg-surface p-4 flex justify-between items-center">
+          <span className="text-sm text-ink/80">Your check-in</span>
+          <span className="font-semibold">Effort {run.rpe}/10{run.feel ? ` · ${FEEL_LABEL[run.feel]}` : ""}</span>
+        </div>
+      ) : <Button className="w-full" onClick={() => setCheckOpen(true)}>How did it feel?</Button>}
+
+      {shoes.data && shoes.data.length > 0 && (
+        <Field label="Shoe">
+          <select className={inputCls} defaultValue="" onChange={(e) => void api.setRunShoe(run.id, e.target.value ? Number(e.target.value) : null)}>
+            <option value="">Keep the default</option>
+            {shoes.data.filter((s) => !s.retired).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </Field>
+      )}
+
+      {wk && <Button kind="ghost" className="w-full" onClick={() => navigate(`/workout/${wk.id}`)}>See the workout</Button>}
+      {confirmDelete ? (
+        <div className="grid grid-cols-2 gap-2">
+          <Button kind="secondary" onClick={() => setConfirmDelete(false)}>Keep it</Button>
+          <Button kind="danger" onClick={async () => { await api.deleteRun(run.id); navigate("/runs", true); }}>Delete run</Button>
+        </div>
+      ) : <Button kind="ghost" className="w-full !text-bad-text" onClick={() => setConfirmDelete(true)}>Delete this run</Button>}
+      <CheckInSheet run={run} open={checkOpen} onClose={() => setCheckOpen(false)} />
+    </Screen>
+  );
+}
+
+function Bar({ label, planned, done, unit }: { label: string; planned: number; done: number; unit: string }) {
+  const max = Math.max(planned, done, 0.1);
+  return (
+    <div className="space-y-1">
+      <div className="flex justify-between text-xs text-muted"><span>{label}</span><span>{done} of {planned} {unit}</span></div>
+      <div className="relative h-3 rounded-full bg-raised overflow-hidden">
+        <div className="grow-x absolute inset-y-0 left-0 bg-easy/40 rounded-full" style={{ width: `${(planned / max) * 100}%` }} />
+        <div className="grow-x absolute inset-y-0 left-0 bg-accent rounded-full" style={{ width: `${(done / max) * 100}%` }} />
+      </div>
+    </div>
+  );
+}

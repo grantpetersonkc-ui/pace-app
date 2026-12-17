@@ -1,3 +1,4 @@
+import { clearAsyncCache } from "./useAsync";
 export type Units = "mi" | "km";
 export type Zone = "E" | "M" | "T" | "I" | "R" | "RP";
 export type Category = "easy" | "recovery" | "long" | "quality" | "race";
@@ -33,6 +34,8 @@ export interface Workout {
   status: string;
   hard: boolean;
   moved: boolean;
+  treadmill?: boolean;
+  week?: number;
   main_pace?: ZonePace;
   steps?: StepOrRepeat[];
   description?: string;
@@ -58,6 +61,7 @@ export interface Plan {
   units: Units;
   paces: ZonePace[];
   weeks: Week[];
+  begins?: string;
 }
 
 export interface Today {
@@ -76,6 +80,7 @@ export interface Today {
   plan_start: string;
   units: Units;
   checkin: Run | null;
+  unlogged: Workout | null;
 }
 
 export interface Profile {
@@ -93,6 +98,7 @@ export interface Profile {
   reference_distance_m: number | null;
   reference_time_s: number | null;
   vdot_confidence: string;
+  goal_time_s?: number | null;
 }
 
 export interface Status { onboarded: boolean; has_plan: boolean }
@@ -133,6 +139,47 @@ export interface ScreenshotFields {
   avg_hr?: number;
   found: string[];
 }
+
+export interface SwapOption { id: string; title: string; sub: string; distance: number }
+export interface EaseRow { date: string; was: string; now: string }
+export interface EaseResult { changes: EaseRow[]; back: string }
+export interface MissedView {
+  workout: Workout; week_planned: number; week_without: number; can_run_today: boolean;
+  repeat_warning: string | null; week: number | null;
+}
+export interface Recap {
+  index: number; start: string; phase: string; planned: number; done: number; runs: number; workouts: number;
+  completed: number; time: string; avg_rpe: number | null; units: Units;
+  highlights: { kind: "hit" | "long" | "pace"; text: string }[];
+  next: { index: number; distance: number; phase: string; change_pct: number | null; key: string[]; is_cutback: boolean } | null;
+}
+export interface SeriesWeek { index: number; start: string; phase: string; is_cutback: boolean; planned: number; done: number | null; current: boolean }
+export interface LoadView {
+  ratio: number | null; zone: "low" | "safe" | "high" | null; this_week: number; average: number | null;
+  series: SeriesWeek[]; checks: { ok: boolean; text: string }[]; units: Units;
+}
+export interface ProgressView {
+  vdot: number; vdot_start: number; history: { date: string; vdot: number }[]; weeks: SeriesWeek[];
+  total: number; runs: number; units: Units; since: string;
+}
+export interface RacePlan {
+  goal: string; target: string; predicted: string; safe: string; avg_pace: string; units: Units; strategy: string;
+  rows: { unit: string; split: string; clock: string; segment: "start" | "middle" | "finish" | "end" }[];
+  race_date: string | null;
+}
+export interface RaceRecord { before: number; after: number; goal_diff: string | null; beat_goal: boolean | null }
+export interface GoalPreview {
+  weeks_now: number; weeks_new: number | null; vdot: number; needed_vdot: number | null; notes: { ok: boolean; text: string }[];
+}
+export interface Shoe {
+  id: number; name: string; distance: number; limit: number; fraction: number; status: "good" | "replace";
+  default_for: string[]; retired: boolean;
+}
+export interface HistoryRun {
+  id: number; date: string; distance: number; duration: string; pace: string | null; title: string; category: Category;
+  workout_id: number | null; hit: boolean | null; rpe: number | null; feel: Feel | null; shoe: string | null;
+}
+export interface HistoryWeek { start: string; index: number | null; distance: number; planned: number | null; runs: HistoryRun[] }
 
 /* Everything below runs on this device: state lives in localStorage and the Python
    engine (in a Web Worker via Pyodide) computes plans, views and adaptations. */
@@ -198,6 +245,28 @@ export const api = {
   changes: () => view<Change[]>("changes_view"),
   runs: () => view<Run[]>("runs_view"),
   logRun: (run: RunInput) => mutate<LogResult>("log_run", { run, today: today() }, true),
+  swapOptions: (id: number) => view<SwapOption[]>("swap_options", { workout_id: id }),
+  swap: (id: number, option: string) => mutate<{ message: string }>("swap_workout", { workout_id: id, option, today: today() }, true),
+  easePreview: (mode: "sick" | "trip", days: number) => view<EaseResult & { state: unknown }>("ease_off", { mode, days, today: today(), dry_run: true }),
+  ease: (mode: "sick" | "trip", days: number) => mutate<EaseResult>("ease_off", { mode, days, today: today(), dry_run: false }, true),
+  missed: () => view<MissedView | null>("missed_view", { today: today() }),
+  skip: (id: number) => mutate("skip_workout", { workout_id: id, today: today() }),
+  runMissedToday: (id: number) => mutate("run_missed_today", { workout_id: id, today: today() }),
+  recap: (week: number | null) => view<Recap>("week_recap", { week_index: week, today: today() }),
+  series: () => view<SeriesWeek[]>("weekly_series", { today: today() }),
+  load: () => view<LoadView>("load_view", { today: today() }),
+  progress: () => view<ProgressView>("progress_view", { today: today() }),
+  racePlan: (goal_time: string | null, strategy: "even" | "negative") => view<RacePlan>("race_plan", { goal_time, strategy }),
+  recordRace: (distance: string, time: string) => mutate<RaceRecord>("record_race", { distance, time, today: today() }, true),
+  nextPlan: (choice: string) => mutate("next_plan", { choice, today: today() }),
+  goalPreview: (changes: Record<string, unknown>) => view<GoalPreview>("goal_preview", { changes, today: today() }),
+  setGoal: (changes: Record<string, unknown>) => mutate("set_goal", { changes, today: today() }),
+  shoes: () => view<Shoe[]>("shoes_view"),
+  addShoe: (name: string, limit: number | null, start: number | null, default_for: string[]) =>
+    mutate("add_shoe", { name, limit, start, default_for }),
+  retireShoe: (shoe_id: number) => mutate("retire_shoe", { shoe_id }),
+  setRunShoe: (run_id: number, shoe_id: number | null) => mutate("set_run_shoe", { run_id, shoe_id }),
+  history: () => view<HistoryWeek[]>("history_view"),
   checkin: (run_id: number, rpe: number, feel: Feel) =>
     mutate<{ decision: Decision | null }>("checkin", { run_id, rpe, feel, today: today() }, true),
   deleteRun: (run_id: number) => mutate("delete_run", { run_id }),
@@ -211,5 +280,5 @@ export const api = {
       window.dispatchEvent(new Event("pace:changed"));
     }),
   exportState: () => loadState(),
-  reset: () => serial(async () => { saveState(null); window.dispatchEvent(new Event("pace:changed")); }),
+  reset: () => serial(async () => { clearAsyncCache(); saveState(null); window.dispatchEvent(new Event("pace:changed")); }),
 };

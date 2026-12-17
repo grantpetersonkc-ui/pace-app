@@ -55,9 +55,15 @@ Garmin delivery (SPEC Phase 2) needs a server to talk to Garmin Connect, so it's
 - **Node 22** in CI and on Netlify, because Vite 8 needs Node 20.19+.
 - **Dependencies added** for the on-phone version: `pyodide`, `tesseract.js`, `@tesseract.js-data/eng` (all self-hosted, nothing loaded from a CDN). Routing is still a tiny built-in router.
 
+## MVP v1 (Dec 2026)
+
+New athletic design (black, orange #FF5A1F, Barlow Condensed) with light, dark and auto themes, and these screens: onboarding with an animated "generating your plan" runner, Today, week plan with phase chart, full plan, workout detail, swap (treadmill/shorter/tempo/hills/easy), ease off (sick or travel), missed-workout decision, run summary with check-in and shoe, run history with filters, progress (fitness trend, weekly mileage, predictions, why the plan changed), weekly recap, training load and guardrails, race plan with splits, race result with what's-next plan, change goal with preview, shoes, settings (schedule, units, theme, backup by file or copy/paste) and the Home Screen install guide. New engine module `engine/features.py` with tests. Hash routing and relative paths so the same build runs on Netlify and as a claude.ai preview; the service worker is skipped when embedded. Garmin sync is deferred.
+
 ## Known issues
 
-- Not Feeling 100%, Pause/Vacation and Hot Day modes exist in the engine but have no UI yet.
+- In the claude.ai preview, screenshot reading is hidden (its language file can't be served there) and backups use Copy instead of a download.
+
+- Hot Day mode exists in the engine but has no UI yet.
 - The "repeat the week after missing most of it" rule is in the engine but isn't applied to the plan automatically.
 - Deleting a time-trial run doesn't undo the pace reset it caused (enter a race result in Settings to correct).
 - First launch takes a few seconds while Python starts; after that it's cached.

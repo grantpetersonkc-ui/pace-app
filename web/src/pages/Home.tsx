@@ -1,154 +1,173 @@
+import { CountUp } from "../components/CountUp";
 import { useState } from "react";
-import { api, type Feel, type LogResult, type Run, type Today, type Workout } from "../api";
-import { Button, Card, Chip, ErrorBox, Screen, Segmented, Spinner } from "../components/ui";
-import { FEELS, LogRunSheet, RpePicker } from "../components/LogRunSheet";
-import { Steps } from "../components/Steps";
-import { addDays, CATEGORY_STYLE, STATUS_LABEL, DAYS, fmtDay, fmtDist, GOAL_LABEL, PHASE_LABEL, weekday, ZONE_STYLE } from "../format";
+import { api, type Prediction } from "../api";
+import { CheckInSheet } from "../components/CheckIn";
+import { LogRunSheet } from "../components/LogRunSheet";
+import { Shape } from "../components/Shape";
+import { WeekCalendar } from "../components/WeekCalendar";
+import { Button, Chip, ErrorBox, Spinner } from "../components/ui";
+import { CATEGORY_STYLE, fmtDay, GOAL_LABEL, parseDate } from "../format";
+import { getName, recapSeen } from "../prefs";
 import { navigate } from "../router";
+import { toast } from "../toast";
 import { useAsync } from "../useAsync";
 
-function WorkoutSummary({ w, units, big }: { w: Workout; units: Today["units"]; big?: boolean }) {
-  const style = CATEGORY_STYLE[w.category];
-  return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2">
-        <Chip className={style.chip}>{style.label}</Chip>
-        {w.moved && <Chip className="bg-line text-slate-300">Moved</Chip>}
-      </div>
-      <h2 className={`${big ? "text-2xl" : "text-lg"} font-bold leading-tight`}>{w.title}</h2>
-      <div className="flex items-baseline gap-4 tabular">
-        <span className="text-xl font-semibold">{fmtDist(w.distance, units, 1)}</span>
-        <span className="text-slate-400">~{w.duration}</span>
-        {w.main_pace && (
-          <span className={`${ZONE_STYLE[w.main_pace.zone]} ml-auto`}>
-            {w.main_pace.fast}–{w.main_pace.slow}<span className="text-xs text-slate-500">/{units}</span>
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
-export function ResultCard({ result, onClose }: { result: LogResult; onClose: () => void }) {
-  return (
-    <Card className="border-accent/50">
-      <div className="flex items-start gap-2">
-        <div className="flex-1 space-y-1">
-          <p className="font-semibold">{result.message}</p>
-          {result.decision && <p className="text-sm text-slate-300">{result.decision.reason}</p>}
-        </div>
-        <button onClick={onClose} aria-label="Dismiss" className="text-slate-500 min-h-11 min-w-11">✕</button>
-      </div>
-    </Card>
-  );
-}
-
-function CheckIn({ run, units }: { run: Run; units: Today["units"] }) {
-  const [rpe, setRpe] = useState<number | null>(null);
-  const [feel, setFeel] = useState<Feel | null>(null);
-  const [busy, setBusy] = useState(false);
-  const save = async () => {
-    setBusy(true);
-    try { await api.checkin(run.id, rpe!, feel!); } finally { setBusy(false); }
-  };
-  return (
-    <Card>
-      <p className="text-xs uppercase tracking-wide text-accent font-semibold mb-1">Check in</p>
-      <p className="text-sm text-slate-300 mb-3">
-        How was your {fmtDist(run.distance, units, 1)} run on {fmtDay(run.date, { weekday: "long" })}?
-      </p>
-      <div className="space-y-3">
-        <RpePicker value={rpe} onChange={setRpe} />
-        <Segmented value={feel ?? ("" as Feel)} onChange={setFeel} options={FEELS} />
-        <Button className="w-full" disabled={!rpe || !feel || busy} onClick={save}>Save</Button>
-      </div>
-    </Card>
-  );
-}
-
 export function Home() {
-  const { data, error, loading, reload } = useAsync(api.today);
+  const t = useAsync(api.today);
+  const missed = useAsync(api.missed);
+  const preds = useAsync(api.predictions);
+  const series = useAsync(api.series);
   const [logOpen, setLogOpen] = useState(false);
-  const [result, setResult] = useState<LogResult | null>(null);
-  if (loading && !data) return <Screen title="Today"><Spinner /></Screen>;
-  if (error && !data) return <Screen title="Today"><ErrorBox message={error} onRetry={reload} /></Screen>;
-  const t = data!;
-  const notStarted = t.today < t.plan_start;
-  const weekStart = addDays(t.today, -weekday(t.today));
-  const pct = t.week.planned > 0 ? Math.min(100, (t.week.done / t.week.planned) * 100) : 0;
+  const [checkOpen, setCheckOpen] = useState(false);
+  const [logDate, setLogDate] = useState<string | undefined>(undefined);
+  const plan = useAsync(api.plan);
+  const [selRaw, setSel] = useState<string | null>(null);
+  // full detail (steps, run) for a day other than today
+  const selId = selRaw ? plan.data?.weeks.flatMap((x) => x.workouts).find((x) => x.date === selRaw)?.id ?? null : null;
+  const selDetail = useAsync(() => (selId ? api.workout(selId) : Promise.resolve(null)), [selId]);
+
+  if (t.loading && !t.data) return <div className="pt-safe"><Spinner label="Loading today" /></div>;
+  if (t.error && !t.data) return <div className="p-5 pt-safe"><ErrorBox message={t.error} onRetry={t.reload} /></div>;
+  const d = t.data!;
+  const u = d.units;
+  const w = d.workout;
+  const name = getName();
+  const pred: Prediction | undefined = d.race ? preds.data?.find((p) => p.distance === d.race!.goal) : undefined;
+  const finishedWeeks = (series.data ?? []).filter((s) => !s.current && parseDate(s.start) < parseDate(d.today));
+  const lastWeek = finishedWeeks[finishedWeeks.length - 1];
+  const showRecap = lastWeek && lastWeek.index > recapSeen() && (lastWeek.done ?? 0) > 0;
+  const sel = selRaw ?? d.today;
+  const isToday = sel === d.today;
+  const allW = plan.data?.weeks.flatMap((x) => x.workouts) ?? [];
+  const selPlanned = isToday ? w : allW.find((x) => x.date === sel) ?? null;
+  const dayW = isToday ? w : selDetail.data && selPlanned && selDetail.data.id === selPlanned.id ? selDetail.data : null;
+  const beforePlan = !!plan.data?.begins && sel < plan.data.begins;
+  const upcoming = allW.filter((x) => x.date > d.today && x.status === "planned").sort((a, b2) => a.date.localeCompare(b2.date)).slice(0, 3);
 
   return (
-    <Screen title={fmtDay(t.today, { weekday: "long", month: "long", day: "numeric" })}
-      right={<button onClick={() => setLogOpen(true)} className="text-accent min-h-11 pl-3 font-semibold">+ Log</button>}>
-      {result && <ResultCard result={result} onClose={() => setResult(null)} />}
-      {t.checkin && !result && <CheckIn run={t.checkin} units={t.units} />}
-      {t.workout ? (
-        <Card onClick={() => navigate(`/workout/${t.workout!.id}`)}>
-          <p className="text-xs uppercase tracking-wide text-accent font-semibold mb-2">Today</p>
-          <WorkoutSummary w={t.workout} units={t.units} big />
-          {t.workout.status !== "planned" && (
-            <p className="text-sm text-accent mt-2">{STATUS_LABEL[t.workout.status] ?? t.workout.status}{t.workout.run ? ` · ${fmtDist(t.workout.run.distance, t.units, 2)} in ${t.workout.run.duration}` : ""}</p>
-          )}
-          {t.workout.steps && t.workout.steps.length > 1 && (
-            <div className="mt-3 border-t border-line/60 pt-1"><Steps steps={t.workout.steps} units={t.units} /></div>
-          )}
-        </Card>
-      ) : (
-        <Card>
-          <p className="text-xs uppercase tracking-wide text-accent font-semibold mb-1">Today</p>
-          <h2 className="text-2xl font-bold">{notStarted ? "Plan starts soon" : "Rest day"}</h2>
-          <p className="text-slate-400 text-sm mt-1">
-            {notStarted ? `Your plan starts ${fmtDay(t.plan_start, { weekday: "long", month: "short", day: "numeric" })}.` : "Recovery is training too."}
-          </p>
-        </Card>
-      )}
-
-      {t.workout && t.workout.status === "planned" && t.workout.category !== "race" && (
-        <Button className="w-full" onClick={() => setLogOpen(true)}>Log this run</Button>
-      )}
-
-      {t.next && (
-        <Card onClick={() => navigate(`/workout/${t.next!.id}`)}>
-          <p className="text-xs uppercase tracking-wide text-slate-400 font-semibold mb-2">Next · {fmtDay(t.next.date)}</p>
-          <WorkoutSummary w={t.next} units={t.units} />
-        </Card>
-      )}
-
-      {t.week.index !== null && (
-        <Card>
-          <div className="flex items-baseline justify-between mb-2">
-            <h3 className="font-semibold">Week {t.week.index} · {PHASE_LABEL[t.week.phase ?? ""] ?? t.week.phase}{t.week.is_cutback ? " · cutback" : ""}</h3>
-            <span className="text-sm text-slate-400 tabular">{t.week.done.toFixed(1)} / {fmtDist(t.week.planned, t.units)}</span>
+    <div className="min-h-dvh pl-safe pr-safe pb-20">
+      <div className="sticky top-0 z-30 px-5 max-w-xl mx-auto">
+        <WeekCalendar plan={plan.data} series={series.data} today={d.today} selected={sel} onSelect={setSel}
+          left={<button onClick={() => navigate("/settings")} aria-label="Settings" className="h-8 w-8 rounded-full bg-raised flex items-center justify-center display text-[15px] text-accent-text">{(name || "P").slice(0, 1).toUpperCase()}</button>}
+          right={<button onClick={() => { setLogDate(undefined); setLogOpen(true); }} aria-label="Log a run" className="h-10 w-10 -mr-2 flex items-center justify-center text-ink">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></button>} />
+      </div>
+      <main className="px-5 pt-3 max-w-xl mx-auto space-y-3.5 stagger">
+        {d.race && d.race.days >= 0 && (
+          <div className="flex pt-1">
+            <Chip onClick={() => navigate("/race")}><b className="text-accent-text">{d.race.days} days</b> to your {GOAL_LABEL[d.race.goal].toLowerCase().replace(/(\d)k\b/, "$1K")}{pred ? ` · ${pred.time}` : ""}</Chip>
           </div>
-          <div className="h-2 rounded-full bg-panel-2 overflow-hidden"><div className="h-full bg-accent" style={{ width: `${pct}%` }} /></div>
-          <div className="grid grid-cols-7 gap-1 mt-3 text-center">
-            {DAYS.map((d, i) => {
-              const date = addDays(weekStart, i);
-              const run = t.week.runs.find((r) => r.date === date);
-              const isToday = date === t.today;
-              return (
-                <button key={d} disabled={!run} onClick={() => run && navigate(`/workout/${run.id}`)} className="flex flex-col items-center gap-1 py-1">
-                  <span className={`text-[11px] ${isToday ? "text-accent font-semibold" : "text-slate-500"}`}>{d}</span>
-                  <span className={`h-2.5 w-2.5 rounded-full ${run ? CATEGORY_STYLE[run.category].dot : "bg-line/60"} ${run?.status === "completed" ? "ring-2 ring-accent" : run?.status === "partial" ? "ring-2 ring-amber-400" : run?.status === "missed" ? "opacity-30" : ""}`} />
-                </button>
-              );
-            })}
-          </div>
-        </Card>
-      )}
+        )}
 
-      {t.race && t.race.days >= 0 && (
-        <Card>
-          <div className="flex items-center gap-4">
-            <div className="text-4xl font-bold tabular text-accent">{t.race.days}</div>
-            <div>
-              <div className="font-semibold">{t.race.days === 1 ? "day" : "days"} to your {GOAL_LABEL[t.race.goal] ?? t.race.goal}</div>
-              <div className="text-sm text-slate-400">{fmtDay(t.race.date, { weekday: "long", month: "long", day: "numeric" })}</div>
+        {d.unlogged && (
+          <section aria-label="Yesterday" className="rounded-[14px] bg-surface border border-line p-4 space-y-3">
+            <div className="flex items-center gap-3">
+              <span className={`w-1 self-stretch rounded ${CATEGORY_STYLE[d.unlogged.category].bar}`} />
+              <div className="flex-1">
+                <p className="cap">Yesterday</p>
+                <p className="text-[15px] font-semibold mt-0.5">Did you run {fmtDay(d.unlogged.date, { weekday: "long" })}'s {d.unlogged.title.toLowerCase()}?</p>
+                <p className="text-sm text-muted">{d.unlogged.distance} {u} planned</p>
+              </div>
             </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Button kind="secondary" onClick={async () => { await api.skip(d.unlogged!.id); toast({ text: "Marked as skipped. No catching up needed." }); }}>Skipped it</Button>
+              <Button onClick={() => { setLogDate(d.unlogged!.date); setLogOpen(true); }}>Log it</Button>
+            </div>
+          </section>
+        )}
+
+        {d.checkin && (
+          <button onClick={() => setCheckOpen(true)} className="w-full text-left rounded-[14px] border border-accent bg-accent-tint p-4">
+            <p className="cap !text-accent-text">Check in</p>
+            <p className="text-[15px] font-semibold mt-1">How did your {fmtDay(d.checkin.date, { weekday: "long" })} run feel?</p>
+            <p className="text-sm text-muted">Effort and feel decide when your paces change.</p>
+          </button>
+        )}
+
+        {missed.data && (
+          <button onClick={() => navigate("/missed")} className="w-full text-left rounded-[14px] bg-surface border border-line p-4">
+            <p className="cap">Missed</p>
+            <p className="text-[15px] font-semibold mt-1">You missed {fmtDay(missed.data.workout.date, { weekday: "long" })}'s {missed.data.workout.title.toLowerCase()}</p>
+            <p className="text-sm text-accent-text font-semibold mt-1">Decide what happens ›</p>
+          </button>
+        )}
+
+        <section aria-label={isToday ? "Today" : "Selected day"} className="space-y-3">
+          <div className="flex items-baseline justify-between">
+            <h2 className="display text-[26px] font-black truncate">{isToday ? "Today" : fmtDay(sel, { weekday: "short", month: "short", day: "numeric" })}</h2>
+            {!isToday && <button onClick={() => setSel(d.today)} className="text-sm font-bold text-accent-text min-h-11 whitespace-nowrap">Back to today</button>}
           </div>
-        </Card>
-      )}
-      <LogRunSheet open={logOpen} onClose={() => setLogOpen(false)} units={t.units} onLogged={setResult} />
-    </Screen>
+          <div key={sel} className="pg-fade">
+            {dayW ? (dayW.status === "planned" ? (
+              <section className={`rounded-2xl p-4 space-y-3 ${isToday ? "bg-accent text-black" : "bg-surface"}`}>
+                <div className={`flex justify-between text-xs font-extrabold tracking-[.12em] uppercase ${isToday ? "" : CATEGORY_STYLE[dayW.category].text}`}>
+                  <span>{CATEGORY_STYLE[dayW.category].label}</span>
+                  {dayW.moved && <span>Moved</span>}
+                </div>
+                <div className="flex items-end gap-4">
+                  <p className="display font-black text-[64px] leading-[0.82] tracking-tight"><CountUp value={dayW.distance} decimals={1} /><span className="text-[22px] tracking-normal"> {u.toUpperCase()}</span></p>
+                  <p className="display text-[20px] mb-0.5">~{Math.round(dayW.seconds / 60)}<span className="text-[13px]"> MIN</span></p>
+                </div>
+                <h3 className="display text-[22px]">{dayW.title}</h3>
+                {dayW.steps && <Shape steps={dayW.steps} minutes={Math.round(dayW.seconds / 60)} onAccent={isToday} label={`Workout shape for ${dayW.title}`} />}
+                {dayW.main_pace && <p className={`text-sm font-bold ${isToday ? "" : "text-ink/80"}`}>{dayW.main_pace.label} {dayW.main_pace.fast}–{dayW.main_pace.slow} /{u}</p>}
+                <button onClick={() => navigate(`/workout/${dayW.id}`)} className={`w-full min-h-12 rounded-[10px] display text-[20px] flex items-center justify-center gap-2 ${isToday ? "bg-black text-white" : "bg-accent text-black"}`}>
+                  View workout <span aria-hidden="true">→</span>
+                </button>
+              </section>
+            ) : (
+              <section className="rounded-2xl bg-surface p-5 space-y-2">
+                <p className={`cap ${dayW.status === "missed" ? "!text-bad-text" : dayW.status === "skipped" ? "" : "!text-good"}`}>{dayW.status === "completed" ? "Done" : dayW.status === "partial" ? "Partly done" : dayW.status === "missed" ? "Missed" : "Skipped"}</p>
+                <h3 className="display text-[30px]">{dayW.title}</h3>
+                {dayW.run ? <p className="text-sm text-muted">{dayW.run.distance} {u} · {dayW.run.duration}{dayW.run.pace ? ` · ${dayW.run.pace}/${u}` : ""}</p> : <p className="text-sm text-muted">{dayW.distance} {u} planned</p>}
+                <Button kind="secondary" className="w-full" onClick={() => navigate(dayW.run ? `/run/${dayW.run.id}` : `/workout/${dayW.id}`)}>{dayW.run ? "See summary" : "See workout"}</Button>
+              </section>
+            )) : selPlanned && !dayW ? (
+              <div className="rounded-2xl bg-surface p-5"><Spinner /></div>
+            ) : (
+              <section className="rounded-2xl bg-surface px-4 py-3.5 flex items-center gap-3.5">
+                <span aria-hidden="true" className="h-11 w-11 shrink-0 rounded-full bg-raised flex items-center justify-center text-muted">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="display text-[24px] leading-none">{beforePlan ? "Before your plan" : "Rest day"}</p>
+                  <p className="text-[13px] text-muted mt-1">{beforePlan ? "Run easy if you like; it still counts toward your fitness." : "Recovery is when the training sinks in."}</p>
+                </div>
+                {sel <= d.today && <button onClick={() => { setLogDate(sel === d.today ? undefined : sel); setLogOpen(true); }} className="text-[13px] font-bold text-accent-text min-h-11 whitespace-nowrap">Ran? Log it</button>}
+              </section>
+            )}
+          </div>
+        </section>
+
+        {upcoming.length > 0 && (
+          <section aria-label="Upcoming" className="space-y-2">
+            <div className="flex items-baseline justify-between">
+              <h2 className="display text-[22px] font-black">Upcoming</h2>
+              <button onClick={() => navigate("/plan")} className="text-sm font-bold text-accent-text min-h-11 whitespace-nowrap">View week ›</button>
+            </div>
+            <div className="rounded-2xl bg-surface px-4">
+              {upcoming.map((x) => (
+                <button key={x.id} onClick={() => navigate(`/workout/${x.id}`)} className="no-press w-full flex items-center gap-3.5 min-h-[58px] border-b border-line last:border-0 text-left">
+                  <span className="w-14 text-sm text-muted">{fmtDay(x.date, { weekday: "short" })} {parseDate(x.date).getDate()}</span>
+                  <span className={`h-3 w-3 rounded-full ${CATEGORY_STYLE[x.category].bar}`} />
+                  <span className="flex-1 font-semibold truncate">{x.title}</span>
+                  <span className="text-sm tabular">{x.distance} {u}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {showRecap && (
+          <button onClick={() => navigate(`/recap/${lastWeek.index}`)} className="w-full text-left rounded-xl bg-surface p-3.5">
+            <p className="cap">Week {lastWeek.index} recap</p>
+            <p className="text-[15px] font-semibold">{lastWeek.done} of {lastWeek.planned} {u} done. See your week ›</p>
+          </button>
+        )}
+      </main>
+
+      <LogRunSheet open={logOpen} onClose={() => setLogOpen(false)} units={u} defaultDate={logDate} onLogged={() => { void missed.reload(); void t.reload(); }} />
+      <CheckInSheet run={d.checkin} open={checkOpen} onClose={() => setCheckOpen(false)} />
+    </div>
   );
 }

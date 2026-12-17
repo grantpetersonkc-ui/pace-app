@@ -29,9 +29,11 @@ writeFileSync(join(pub, "engine-bundle.json"), JSON.stringify(files));
 const py = join(pub, "pyodide");
 rmSync(py, { recursive: true, force: true });
 mkdirSync(py, { recursive: true });
-for (const f of ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) {
+for (const f of ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "pyodide-lock.json"]) {
   cpSync(join(nm, "pyodide", f), join(py, f));
 }
+// The standard library ships as base64 text: some static hosts (and claude.ai artifacts) won't serve .zip files.
+writeFileSync(join(py, "python_stdlib.b64.txt"), readFileSync(join(nm, "pyodide", "python_stdlib.zip")).toString("base64"));
 
 // 3. tesseract (OCR)
 const ts = join(pub, "tesseract");

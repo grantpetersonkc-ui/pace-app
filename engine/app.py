@@ -93,9 +93,12 @@ def _engine_profile(p: dict, vdot: float, start: date) -> Profile:
     )
 
 
-def _build_plan(state: dict, vdot: float, today: date, reason: str) -> None:
+def _build_plan(state: dict, vdot: float, today: date, reason: str, start_today: bool = False) -> None:
+    """start_today: week 1 is the current week (from its Monday) and workouts before today are left out,
+    so the first week is a short lead-in. Otherwise the plan starts next Monday."""
     p = state["profile"]
-    spec = generate_plan(_engine_profile(p, vdot, today), LIBRARY)
+    anchor = today - timedelta(days=today.weekday()) if start_today else today
+    spec = generate_plan(_engine_profile(p, vdot, anchor), LIBRARY)
     old = state.get("plan")
     history = list(old["vdot_history"]) if old else []
     if not history or abs(history[-1]["vdot"] - vdot) > 1e-6:
@@ -103,13 +106,15 @@ def _build_plan(state: dict, vdot: float, today: date, reason: str) -> None:
     workouts = []
     for wk in spec.weeks:
         for w in wk.workouts:
+            if start_today and w.date < today:
+                continue
             workouts.append({"id": _new_id(state), "week": wk.index, "date": w.date.isoformat(),
                              "original_date": w.date.isoformat(), "template_id": w.template_id,
                              "category": w.category, "title": w.title, "steps": w.steps,
                              "status": "planned", "run_id": None})
     state["plan"] = {
         "goal": p["goal"], "race_date": spec.race_date.isoformat() if spec.race_date else None,
-        "start": spec.start.isoformat(), "vdot": vdot, "vdot_history": history,
+        "start": spec.start.isoformat(), "created": today.isoformat(), "vdot": vdot, "vdot_history": history,
         "weeks": [{"index": wk.index, "start": wk.start.isoformat(), "phase": wk.phase,
                    "is_cutback": wk.is_cutback, "target_km": round(wk.target_km, 3)} for wk in spec.weeks],
         "workouts": workouts,
@@ -117,8 +122,10 @@ def _build_plan(state: dict, vdot: float, today: date, reason: str) -> None:
     # runs logged earlier no longer point at workouts of the old plan
     for r in state["runs"]:
         r["workout_id"] = None
+    starts = today if start_today and spec.start <= today else spec.start
     _change(state, today, "Plan created" if reason == "Plan created" else "Plan regenerated",
-            f"{len(spec.weeks)} weeks starting {spec.start:%b} {spec.start.day}.")
+            f"{len(spec.weeks)} weeks starting {starts:%b} {starts.day}"
+            + (" (week 1 is a short week)." if start_today and spec.start < today else "."))
 
 
 def onboard(state: dict, body: dict, today: date) -> dict:
@@ -150,7 +157,7 @@ def onboard(state: dict, body: dict, today: date) -> dict:
     state["plan"] = None
     try:
         vdot = vdot_from_race(profile["reference_distance_m"], time_s)
-        _build_plan(state, vdot, today, "Plan created")
+        _build_plan(state, vdot, today, "Plan created", start_today=bool(body.get("start_today")))
     except ValueError as e:
         raise AppError(str(e))
     return state
@@ -228,7 +235,8 @@ def race_result(state: dict, distance: str, time: str, today: date) -> dict:
 # ------------------------------------------------------------------ views
 
 def _dist(km: float, units: str) -> float:
-    return round(to_display_distance(km, units), 2)
+    # one decimal on screen: 15.9 mi, not 15.92
+    return round(to_display_distance(km, units), 1)
 
 
 def _pace_view(r, units: str) -> dict:
@@ -292,7 +300,8 @@ def _workout_view(w: dict, state: dict, detail: bool = False) -> dict:
     view = {"id": w["id"], "date": w["date"], "category": w["category"], "template_id": w["template_id"],
             "title": w["title"], "distance": _dist(tot.distance_km, units), "seconds": round(tot.seconds),
             "duration": format_duration(tot.seconds), "status": w["status"], "hard": w["category"] in HARD,
-            "moved": w["date"] != w["original_date"]}
+            "moved": w["date"] != w["original_date"], "treadmill": bool(w.get("treadmill")),
+            "week": w["week"]}
     main = _main_pace(w["steps"], paces, units, w["category"] in ("easy", "recovery", "long"))
     if main:
         view["main_pace"] = main
@@ -329,6 +338,8 @@ def plan_view(state: dict) -> dict:
                       "workouts": ws})
     return {"id": plan["start"] + str(len(plan["workouts"])), "goal": plan["goal"], "race_date": plan["race_date"],
             "start": plan["start"], "vdot": round(plan["vdot"], 1), "units": p["units"],
+            # first day the plan applies: its first Monday, or the day it was made if that was mid-week
+            "begins": max(plan["start"], plan.get("created") or plan["vdot_history"][0]["date"]),
             "paces": paces_view(plan["vdot"], plan["goal"], p["units"]), "weeks": weeks}
 
 
@@ -350,6 +361,9 @@ def today_view(state: dict, today: date) -> dict:
     # newest logged run still waiting for an RPE / feel check-in
     pending = next((r for r in sorted(state["runs"], key=lambda r: r["date"], reverse=True)
                     if r.get("rpe") is None and (today - _d(r["date"])).days <= 3), None)
+    # yesterday's workout that nothing was logged for yet (it turns 'missed' a day later)
+    y = (today - timedelta(days=1)).isoformat()
+    unlogged = next((w for w in ws if w["date"] == y and w["status"] == "planned" and w["category"] != "race"), None)
     return {
         "today": t,
         "workout": _workout_view(todays, state, detail=True) if todays else None,
@@ -363,6 +377,7 @@ def today_view(state: dict, today: date) -> dict:
         "plan_start": plan["start"],
         "units": p["units"],
         "checkin": _run_view(pending, p["units"]) if pending else None,
+        "unlogged": _workout_view(unlogged, state) if unlogged else None,
     }
 
 
@@ -383,7 +398,8 @@ def profile_view(state: dict) -> dict:
             "weekly": _dist(p["weekly_km"], p["units"]), "longest_run": _dist(p["longest_run_km"], p["units"]),
             "preferred_time": p["preferred_time"], "goal": p["goal"], "race_date": p["race_date"],
             "plan_weeks": p["plan_weeks"], "reference_distance_m": p["reference_distance_m"],
-            "reference_time_s": p["reference_time_s"], "vdot_confidence": p["vdot_confidence"]}
+            "reference_time_s": p["reference_time_s"], "vdot_confidence": p["vdot_confidence"],
+            "goal_time_s": p.get("goal_time_s")}
 
 
 def predictions(state: dict) -> list[dict]:

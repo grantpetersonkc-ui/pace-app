@@ -1,27 +1,52 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type React from "react";
+import { back as goBack, navigate } from "../router";
 
-export function Screen({ title, left, right, children }: { title?: ReactNode; left?: ReactNode; right?: ReactNode; children: ReactNode }) {
+export function Screen({ title, cap, back, right, children, tabs = true }: {
+  title?: ReactNode; cap?: ReactNode; back?: { label: string; to: string }; right?: ReactNode; children: ReactNode; tabs?: boolean;
+}) {
   return (
-    <div className="min-h-dvh pl-safe pr-safe pb-28">
-      <header className="pt-safe sticky top-0 z-20 bg-ink/90 backdrop-blur border-b border-line/60">
-        <div className="flex items-center gap-2 px-4 h-12">
-          <div className="w-16 flex">{left}</div>
-          <h1 className="flex-1 text-center font-semibold truncate">{title}</h1>
-          <div className="w-16 flex justify-end">{right}</div>
-        </div>
-      </header>
-      <main className="px-4 pt-4 space-y-4 max-w-xl mx-auto">{children}</main>
+    <div className={`min-h-dvh pl-safe pr-safe ${tabs ? "pb-20" : "pb-8"}`}>
+      <main className="px-5 pt-safe max-w-xl mx-auto space-y-4 stagger">
+        {back && <BackLink {...back} />}
+        {(title || cap || right) && (
+          <header className={`flex items-end justify-between gap-3 ${back ? "" : "pt-6"}`}>
+            <div className="min-w-0">
+              {cap && <p className="cap">{cap}</p>}
+              {title && <h1 className="display text-[38px] font-black mt-1">{title}</h1>}
+            </div>
+            {right}
+          </header>
+        )}
+        {children}
+      </main>
     </div>
   );
 }
 
-export function Card({ children, className = "", onClick }: { children: ReactNode; className?: string; onClick?: () => void }) {
-  const Tag = onClick ? "button" : "div";
+export function BackLink({ label, to }: { label: string; to: string }) {
   return (
-    <Tag onClick={onClick} className={`block w-full text-left rounded-2xl bg-panel border border-line/70 p-4 ${onClick ? "active:bg-panel-2" : ""} ${className}`}>
-      {children}
-    </Tag>
+    <button type="button" onClick={() => goBack(to)} className="inline-flex items-center gap-1 min-h-11 text-[15px] text-ink/85 pt-2">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 6-6 6 6 6" /></svg>
+      {label}
+    </button>
   );
+}
+
+export function LinkRow({ to, children, right }: { to: string; children: ReactNode; right?: ReactNode }) {
+  return (
+    <button type="button" onClick={() => navigate(to)} className="w-full flex items-center justify-between min-h-12 text-[15px] text-left border-b border-line last:border-0">
+      <span>{children}</span>
+      <span className="flex items-center gap-1 text-muted">{right}<span aria-hidden="true">›</span></span>
+    </button>
+  );
+}
+
+export function Card({ children, className = "", onClick, label }: { children: ReactNode; className?: string; onClick?: () => void; label?: string }) {
+  const cls = `block w-full text-left rounded-[14px] bg-surface p-4 ${onClick ? "active:opacity-80" : ""} ${className}`;
+  return onClick
+    ? <button type="button" aria-label={label} onClick={onClick} className={cls}>{children}</button>
+    : <div className={cls}>{children}</div>;
 }
 
 export function Button({ children, onClick, kind = "primary", disabled, type = "button", className = "" }: {
@@ -29,83 +54,115 @@ export function Button({ children, onClick, kind = "primary", disabled, type = "
   disabled?: boolean; type?: "button" | "submit"; className?: string;
 }) {
   const styles = {
-    primary: "bg-accent text-ink font-semibold",
-    secondary: "bg-panel-2 text-slate-100 border border-line",
-    ghost: "text-accent",
-    danger: "bg-rose-500/15 text-rose-300 border border-rose-500/30",
+    primary: "bg-accent text-white display text-[22px] tracking-wide min-h-[52px]",
+    secondary: "border border-line text-ink display text-[20px] tracking-wide min-h-[52px]",
+    ghost: "text-accent-text font-semibold min-h-11",
+    danger: "bg-bad-tint text-bad-text border border-bad/40 font-semibold min-h-11",
   }[kind];
   return (
     <button type={type} onClick={onClick} disabled={disabled}
-      className={`min-h-11 px-4 rounded-xl ${styles} disabled:opacity-40 active:scale-[0.98] transition ${className}`}>
+      className={`px-4 rounded-[10px] flex items-center justify-center gap-2 ${styles} disabled:opacity-40 active:scale-[0.98] transition ${className}`}>
       {children}
     </button>
   );
 }
 
-export function Chip({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${className}`}>{children}</span>;
+export function Chip({ children, onClick, className = "" }: { children: ReactNode; onClick?: () => void; className?: string }) {
+  const cls = `inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold bg-raised text-ink ${className}`;
+  return onClick ? <button type="button" onClick={onClick} className={cls}>{children}</button> : <span className={cls}>{children}</span>;
 }
 
-export function Spinner() {
-  return <div className="flex justify-center py-16"><div className="h-6 w-6 rounded-full border-2 border-line border-t-accent animate-spin" /></div>;
+export function Spinner({ label }: { label?: string }) {
+  return (
+    <div className="flex flex-col items-center gap-3 py-16 spin-delay" role="status">
+      <div className="h-7 w-7 rounded-full border-[3px] border-line border-t-accent animate-spin" />
+      {label && <p className="text-sm text-muted">{label}</p>}
+    </div>
+  );
 }
 
 export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <Card className="border-rose-500/40">
-      <p className="text-rose-300 text-sm">{message}</p>
-      {onRetry && <Button kind="secondary" className="mt-3" onClick={onRetry}>Try again</Button>}
-    </Card>
+    <div className="rounded-[14px] bg-bad-tint border border-bad/50 p-4">
+      <p className="text-bad-text text-sm">{message}</p>
+      {onRetry && <Button kind="danger" className="mt-3" onClick={onRetry}>Try again</Button>}
+    </div>
   );
 }
 
+export function Note({ tone = "accent", children }: { tone?: "accent" | "bad" | "thr" | "easy"; children: ReactNode }) {
+  const t = { accent: "bg-accent-tint text-ink", bad: "bg-bad-tint text-bad-text", thr: "bg-thr-tint text-thr-text", easy: "bg-easy-tint text-easy-text" }[tone];
+  return <div className={`rounded-xl px-3.5 py-3 text-sm leading-relaxed ${t}`}>{children}</div>;
+}
+
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const [mounted, setMounted] = useState(open);
+  const [closing, setClosing] = useState(false);
+  const [dragY, setDragY] = useState(0);
+  const start = useRef<number | null>(null);
+  useEffect(() => {
+    if (open) { setMounted(true); setClosing(false); setDragY(0); return; }
+    if (!mounted) return;
+    setClosing(true);
+    const t = window.setTimeout(() => { setMounted(false); setClosing(false); setDragY(0); }, 230);
+    return () => window.clearTimeout(t);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
-  }, [open]);
-  if (!open) return null;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", key);
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", key); };
+  }, [open, onClose]);
+  if (!mounted) return null;
+  // drag the grabber/header down to dismiss
+  const down = (e: React.PointerEvent) => { start.current = e.clientY; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); };
+  const move = (e: React.PointerEvent) => { if (start.current != null) setDragY(Math.max(0, e.clientY - start.current)); };
+  const up = () => { if (start.current == null) return; start.current = null; if (dragY > 90) onClose(); else setDragY(0); };
   return (
-    <div className="fixed inset-0 z-50 flex items-end" role="dialog" aria-modal="true" aria-label={title}>
-      <button aria-label="Close" className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="relative w-full max-w-xl mx-auto rounded-t-3xl bg-panel border-t border-line pb-safe max-h-[85dvh] overflow-y-auto">
-        <div className="sticky top-0 bg-panel pt-3 pb-2 px-4 border-b border-line/60">
+    <div className={`fixed inset-0 z-50 flex items-end ${closing ? "sheet-closing" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
+      <button aria-label="Close" className="sheet-backdrop no-press absolute inset-0 bg-black/70" onClick={onClose} style={{ opacity: dragY ? Math.max(0.2, 1 - dragY / 400) : undefined }} />
+      <div className="sheet-panel relative w-full max-w-xl mx-auto rounded-t-3xl bg-bg border-t border-line pb-safe max-h-[88dvh] overflow-y-auto"
+        style={{ transform: dragY ? `translateY(${dragY}px)` : undefined, transition: start.current == null && !closing ? "transform .25s cubic-bezier(.2,.8,.2,1)" : "none", ["--drag" as string]: `${dragY}px` }}>
+        <div className="sticky top-0 z-10 bg-bg pt-3 pb-2 px-5 border-b border-line select-none cursor-grab" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{ touchAction: "none" }}>
           <div className="mx-auto h-1 w-10 rounded-full bg-line mb-3" />
           <div className="flex items-center">
-            <h2 className="flex-1 font-semibold">{title}</h2>
-            <button onClick={onClose} className="text-accent min-h-11 px-2">Done</button>
+            <h2 className="flex-1 display text-[26px]">{title}</h2>
+            <button onPointerDown={(e) => e.stopPropagation()} onClick={onClose} className="text-accent-text font-semibold min-h-11 px-2">Close</button>
           </div>
         </div>
-        <div className="p-4">{children}</div>
+        <div className="p-5">{children}</div>
       </div>
     </div>
   );
 }
 
-/** Labelled form control. Use `group` when the child is a set of buttons rather than one input. */
 export function Field({ label, hint, group, children }: { label: string; hint?: string; group?: boolean; children: ReactNode }) {
   const body = (
     <>
-      <span className="block text-sm text-slate-300 mb-1">{label}</span>
+      <span className="cap block mb-2">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-slate-500 mt-1">{hint}</span>}
+      {hint && <span className="block text-xs text-muted mt-1.5">{hint}</span>}
     </>
   );
   return group ? <div role="group" aria-label={label} className="block">{body}</div> : <label className="block">{body}</label>;
 }
 
-export const inputCls = "w-full min-h-11 rounded-xl bg-panel-2 border border-line px-3 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-accent";
+export const inputCls = "w-full min-h-12 rounded-[10px] bg-surface border border-line px-3.5 text-ink placeholder:text-dim focus:outline-none focus:border-accent";
 
-export function Segmented<T extends string | number>({ value, options, onChange }: {
-  value: T; options: { value: T; label: string }[]; onChange: (v: T) => void;
+export function Segmented<T extends string | number>({ value, options, onChange, label }: {
+  value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label?: string;
 }) {
+  const n = options.length;
+  const idx = Math.max(0, options.findIndex((o) => o.value === value));
   return (
-    <div className="flex rounded-xl bg-panel-2 border border-line p-1 gap-1">
+    <div role="group" aria-label={label} className="relative flex rounded-[10px] bg-surface p-1 gap-1">
+      <span aria-hidden="true" className="absolute top-1 bottom-1 left-1 rounded-lg bg-raised shadow-sm transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)]"
+        style={{ width: `calc((100% - 8px - ${(n - 1) * 4}px) / ${n})`, transform: `translateX(calc(${idx} * (100% + 4px)))` }} />
       {options.map((o) => (
-        <button key={String(o.value)} type="button" onClick={() => onChange(o.value)}
-          className={`flex-1 min-h-9 rounded-lg text-sm ${o.value === value ? "bg-accent text-ink font-semibold" : "text-slate-300"}`}>
+        <button key={String(o.value)} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}
+          className={`no-press relative z-[1] flex-1 min-h-10 rounded-lg text-sm font-semibold ${o.value === value ? "text-ink" : "text-muted"}`}>
           {o.label}
         </button>
       ))}
@@ -113,20 +170,46 @@ export function Segmented<T extends string | number>({ value, options, onChange 
   );
 }
 
-export function DayPicker({ value, onToggle, disabled = [] }: { value: number[]; onToggle: (d: number) => void; disabled?: number[] }) {
+/** A selectable card: orange outline and tint when picked. */
+export function Choice({ on, onClick, title, sub, right, disabled, className = "" }: {
+  on: boolean; onClick: () => void; title: ReactNode; sub?: ReactNode; right?: ReactNode; disabled?: boolean; className?: string;
+}) {
+  return (
+    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick}
+      className={`w-full text-left rounded-xl border px-4 py-3 flex items-center gap-3 disabled:opacity-45 ${on ? "border-accent bg-accent-tint" : "border-line bg-surface"} ${className}`}>
+      <span className="flex-1 min-w-0">
+        <span className={`block text-base font-bold ${on ? "text-accent-text" : ""}`}>{title}</span>
+        {sub && <span className="block text-[13px] text-muted mt-0.5 leading-snug">{sub}</span>}
+      </span>
+      {right}
+    </button>
+  );
+}
+
+export function DayPicker({ value, onToggle, disabled = [], tone = "accent" }: { value: number[]; onToggle: (d: number) => void; disabled?: number[]; tone?: "accent" | "long" }) {
   const days = ["M", "T", "W", "T", "F", "S", "S"];
+  const onCls = tone === "long" ? "bg-long-tint text-long-text border-long" : "bg-accent-tint text-accent-text border-accent";
   return (
     <div className="grid grid-cols-7 gap-1.5">
       {days.map((d, i) => {
         const on = value.includes(i);
-        const off = disabled.includes(i);
         return (
-          <button key={i} type="button" disabled={off} onClick={() => onToggle(i)}
-            className={`aspect-square rounded-xl text-sm font-medium border ${on ? "bg-accent text-ink border-accent" : "bg-panel-2 border-line text-slate-300"} disabled:opacity-30`}>
+          <button key={i} type="button" aria-pressed={on} aria-label={["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][i]}
+            disabled={disabled.includes(i)} onClick={() => onToggle(i)}
+            className={`aspect-square rounded-xl text-sm font-bold border ${on ? onCls : "bg-surface border-line text-muted"} disabled:opacity-30`}>
             {d}
           </button>
         );
       })}
+    </div>
+  );
+}
+
+export function Stat({ label, value, unit, className = "" }: { label: string; value: ReactNode; unit?: string; className?: string }) {
+  return (
+    <div className={`rounded-xl bg-surface p-3 ${className}`}>
+      <p className="text-xs text-muted">{label}</p>
+      <p className="display text-[24px] mt-1">{value}{unit && <span className="text-[15px] text-muted"> {unit}</span>}</p>
     </div>
   );
 }

@@ -5,7 +5,7 @@ const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Err
 
 function getWorker(): Worker {
   if (!worker) {
-    worker = new Worker("/engine-worker.js", { type: "module" });
+    worker = new Worker(new URL("engine-worker.js", document.baseURI), { type: "module" });
     worker.onmessage = (e: MessageEvent<{ id: number; result?: string; error?: string }>) => {
       const p = pending.get(e.data.id);
       if (!p) return;

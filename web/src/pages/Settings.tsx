@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { api, type Profile, type Units } from "../api";
-import { Button, Card, DayPicker, ErrorBox, Field, inputCls, Screen, Segmented, Spinner } from "../components/ui";
-import { DAYS_LONG, fmtDay, GOAL_LABEL, ZONE_STYLE } from "../format";
+import { Button, Card, DayPicker, ErrorBox, Field, inputCls, LinkRow, Note, Screen, Segmented, Sheet, Spinner } from "../components/ui";
+import { DAYS_LONG, GOAL_LABEL, ZONE_STYLE } from "../format";
+import { getName, getTheme, setName, setTheme, type Theme } from "../prefs";
 import { navigate } from "../router";
 import { downloadBackup, lastSaved } from "../storage";
 import { useAsync } from "../useAsync";
@@ -9,251 +10,143 @@ import { useAsync } from "../useAsync";
 export function Settings() {
   const profile = useAsync(api.profile);
   const plan = useAsync(api.plan);
-  const preds = useAsync(api.predictions);
-  const changes = useAsync(api.changes);
-
+  const shoes = useAsync(api.shoes);
+  const [theme, setThemeState] = useState<Theme>(getTheme());
+  const [name, setNameState] = useState(getName());
+  const [schedOpen, setSchedOpen] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
   if (profile.loading && !profile.data) return <Screen title="Settings"><Spinner /></Screen>;
   if (profile.error && !profile.data) return <Screen title="Settings"><ErrorBox message={profile.error} onRetry={profile.reload} /></Screen>;
   const p = profile.data!;
-
-  const reloadAll = () => { void profile.reload(); void plan.reload(); void preds.reload(); void changes.reload(); };
-
-  const setUnits = async (u: Units) => {
-    await api.setUnits(u);
-  };
-
+  const worn = (shoes.data ?? []).filter((s) => s.status === "replace" && !s.retired).length;
+  const rest = p.rest_days.map((d) => DAYS_LONG[d].slice(0, 3)).join(", ") || "None";
   return (
     <Screen title="Settings">
-      <Card>
-        <h3 className="font-semibold mb-3">Units</h3>
-        <Segmented value={p.units} onChange={setUnits} options={[{ value: "mi", label: "Miles" }, { value: "km", label: "Kilometres" }]} />
+      <Card className="!py-1">
+        <LinkRow to="/goal" right={`${GOAL_LABEL[p.goal]}${p.race_date ? "" : ""}`}>Goal</LinkRow>
+        <button onClick={() => setSchedOpen(true)} className="w-full flex items-center justify-between min-h-12 text-[15px] border-b border-line">
+          <span>Schedule</span><span className="text-muted">{p.runs_per_week} runs · long {DAYS_LONG[p.long_run_day].slice(0, 3)} ›</span>
+        </button>
+        <button onClick={() => setSchedOpen(true)} className="w-full flex items-center justify-between min-h-12 text-[15px] border-b border-line">
+          <span>Rest days</span><span className="text-muted">{rest} ›</span>
+        </button>
+        <LinkRow to="/race/result" right={plan.data ? `VDOT ${plan.data.vdot}` : undefined}>Enter a race result</LinkRow>
+        <LinkRow to="/shoes" right={worn ? <span className="text-thr-text">{worn} need replacing</span> : `${shoes.data?.length ?? 0} pairs`}>Shoes</LinkRow>
       </Card>
 
       {plan.data && (
         <Card>
-          <div className="flex items-baseline justify-between mb-2">
-            <h3 className="font-semibold">Training paces</h3>
-            <span className="text-xs text-slate-500">fitness {plan.data.vdot} · /{p.units}</span>
+          <div className="flex items-baseline justify-between mb-1">
+            <h2 className="display text-[22px]">Training paces</h2>
+            <span className="text-xs text-muted">per {p.units}</span>
           </div>
-          <div className="divide-y divide-line/60">
-            {plan.data.paces.map((z) => (
-              <div key={z.zone} className="flex py-2 text-sm">
-                <span className="flex-1">{z.label}</span>
-                <span className={`tabular ${ZONE_STYLE[z.zone]}`}>{z.fast}–{z.slow}</span>
-              </div>
-            ))}
-          </div>
-          {p.vdot_confidence === "low" && <p className="text-xs text-amber-300 mt-2">Based on an estimate. Enter a race or time-trial result below to firm these up.</p>}
+          {plan.data.paces.filter((z) => z.zone !== "R").map((z) => (
+            <div key={z.zone} className="flex py-2 text-[15px] border-b border-line last:border-0">
+              <span className="flex-1">{z.label}</span><span className={`display text-[18px] tabular ${ZONE_STYLE[z.zone]}`}>{z.fast}–{z.slow}</span>
+            </div>
+          ))}
+          {p.vdot_confidence === "low" && <p className="text-xs text-thr-text mt-2">Based on an estimate. A race or time-trial result firms these up.</p>}
         </Card>
       )}
 
-      <RaceResult onSaved={reloadAll} />
+      <Card className="space-y-4">
+        <Field group label="Theme">
+          <Segmented value={theme} label="Theme" onChange={(t) => { setTheme(t); setThemeState(t); if (t === "auto") location.reload(); }}
+            options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "auto", label: "Auto" }]} />
+        </Field>
+        <Field group label="Units">
+          <Segmented value={p.units} label="Units" onChange={(u: Units) => void api.setUnits(u)} options={[{ value: "mi", label: "Miles" }, { value: "km", label: "Kilometres" }]} />
+        </Field>
+        <Field label="Name on Today">
+          <input className={inputCls} value={name} placeholder="Optional" onChange={(e) => { setNameState(e.target.value); setName(e.target.value); }} />
+        </Field>
+      </Card>
 
-      {preds.data && (
-        <Card>
-          <h3 className="font-semibold mb-2">Race predictions</h3>
-          <div className="grid grid-cols-2 gap-2">
-            {preds.data.map((x) => (
-              <div key={x.distance} className="rounded-xl bg-panel-2 p-3">
-                <div className="text-xs text-slate-400">{GOAL_LABEL[x.distance]}</div>
-                <div className="font-semibold tabular">{x.time}</div>
-                {x.disagree && x.riegel && <div className="text-[11px] text-slate-500">Riegel: {x.riegel}</div>}
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
+      <Card className="!py-1">
+        <button onClick={() => setBackupOpen(true)} className="w-full flex items-center justify-between min-h-12 text-[15px] border-b border-line"><span>Backup and restore</span><span className="text-muted">›</span></button>
+        <LinkRow to="/install">Add Pace to your Home Screen</LinkRow>
+      </Card>
 
-      <EditPlan profile={p} onSaved={() => { reloadAll(); navigate("/plan"); }} />
-
-      {changes.data && changes.data.length > 0 && (
-        <Card>
-          <h3 className="font-semibold mb-2">Changes</h3>
-          <ul className="space-y-2">
-            {changes.data.slice(0, 10).map((c, i) => (
-              <li key={i} className="text-sm">
-                <div className="text-xs text-slate-500">{fmtDay(c.date)} · {c.what}</div>
-                <div className="text-slate-300">{c.reason}</div>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      <Backup />
-      <p className="text-center text-xs text-slate-600 pb-4">Training guidance, not medical advice. Back off on pain.</p>
+      <p className="text-center text-xs text-dim pb-2">Your data stays on this phone. Training guidance, not medical advice; back off on pain.</p>
+      <ScheduleSheet open={schedOpen} profile={p} onClose={() => setSchedOpen(false)} />
+      <BackupSheet open={backupOpen} onClose={() => setBackupOpen(false)} />
     </Screen>
   );
 }
 
-function RaceResult({ onSaved }: { onSaved: () => void }) {
-  const [distance, setDistance] = useState("5k");
-  const [time, setTime] = useState("");
-  const [msg, setMsg] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const save = async () => {
-    setBusy(true);
-    setMsg(null);
-    try {
-      await api.raceResult(distance, time.trim());
-      setMsg("Paces updated. See Changes below.");
-      setTime("");
-      onSaved();
-    } catch (e) {
-      setMsg((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Card>
-      <h3 className="font-semibold mb-3">New race or time-trial result</h3>
-      <div className="flex gap-2">
-        <select className={`${inputCls} w-32`} value={distance} onChange={(e) => setDistance(e.target.value)}>
-          <option value="1mi">1 mile</option><option value="5k">5K</option><option value="10k">10K</option>
-          <option value="half">Half</option><option value="marathon">Marathon</option>
-        </select>
-        <input className={inputCls} placeholder="mm:ss or h:mm:ss" value={time} onChange={(e) => setTime(e.target.value)} />
-      </div>
-      <Button className="w-full mt-3" disabled={!/^\d{1,2}(:\d{2}){1,2}$/.test(time.trim()) || busy} onClick={save}>Update paces</Button>
-      {msg && <p className="text-sm text-slate-300 mt-2">{msg}</p>}
-    </Card>
-  );
-}
-
-function EditPlan({ profile, onSaved }: { profile: Profile; onSaved: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [f, setF] = useState(() => fromProfile(profile));
+function ScheduleSheet({ open, profile, onClose }: { open: boolean; profile: Profile; onClose: () => void }) {
+  const [runs, setRuns] = useState(profile.runs_per_week);
+  const [days, setDays] = useState(() => [0, 1, 2, 3, 4, 5, 6].filter((d) => !profile.rest_days.includes(d)));
+  const [longDay, setLongDay] = useState(profile.long_run_day);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => setF(fromProfile(profile)), [profile]);
-  const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
-
-  if (!open) {
-    return (
-      <Card>
-        <h3 className="font-semibold mb-1">Plan & profile</h3>
-        <p className="text-sm text-slate-400">
-          {GOAL_LABEL[profile.goal]}{profile.race_date ? ` on ${fmtDay(profile.race_date, { month: "short", day: "numeric", year: "numeric" })}` : ""} ·
-          {" "}{profile.runs_per_week} runs/week · long run {DAYS_LONG[profile.long_run_day]}
-        </p>
-        <Button kind="secondary" className="w-full mt-3" onClick={() => setOpen(true)}>Edit & regenerate plan</Button>
-      </Card>
-    );
-  }
-
   const save = async () => {
-    if (!confirm("Regenerate the plan? Upcoming workouts will be replaced.")) return;
-    setBusy(true);
-    setError(null);
+    setBusy(true); setError(null);
     try {
-      const race = f.goal !== "maintenance" && f.useDate;
-      await api.regenerate({
-        goal: f.goal, race_date: race ? f.raceDate : undefined, clear_race_date: !race,
-        plan_weeks: race ? undefined : f.weeks, weekly: Number(f.weekly), longest_run: Number(f.longest),
-        runs_per_week: f.runs, long_run_day: f.longDay, rest_days: f.restDays, experience: f.experience,
-      });
-      setOpen(false);
-      onSaved();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+      await api.regenerate({ runs_per_week: runs, long_run_day: longDay, rest_days: [0, 1, 2, 3, 4, 5, 6].filter((d) => !days.includes(d)) });
+      onClose(); navigate("/plan");
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
   };
-
   return (
-    <Card className="space-y-4">
-      <h3 className="font-semibold">Edit plan</h3>
-      <Field label="Goal">
-        <select className={inputCls} value={f.goal} onChange={(e) => set({ goal: e.target.value })}>
-          {Object.entries(GOAL_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-      </Field>
-      {f.goal !== "maintenance" && (
-        <Segmented value={f.useDate ? "date" : "weeks"} onChange={(v) => set({ useDate: v === "date" })}
-          options={[{ value: "date", label: "Race date" }, { value: "weeks", label: "Plan length" }]} />
-      )}
-      {f.goal !== "maintenance" && f.useDate ? (
-        <Field label="Race date"><input type="date" className={inputCls} value={f.raceDate} onChange={(e) => set({ raceDate: e.target.value })} /></Field>
-      ) : (
-        <Field label={`Plan length: ${f.weeks} weeks`}>
-          <input type="range" min={8} max={20} value={f.weeks} onChange={(e) => set({ weeks: Number(e.target.value) })} className="w-full accent-[#c6f432]" />
+    <Sheet open={open} onClose={onClose} title="Schedule">
+      <div className="space-y-5">
+        <Field group label="Runs per week">
+          <div className="grid grid-cols-5 gap-2">
+            {[2, 3, 4, 5, 6].map((n) => (
+              <button key={n} aria-pressed={runs === n} disabled={n > days.length} onClick={() => setRuns(n)}
+                className={`h-12 rounded-[10px] border display text-[22px] disabled:opacity-30 ${runs === n ? "border-accent bg-accent-tint text-accent-text" : "border-line bg-surface"}`}>{n}</button>
+            ))}
+          </div>
         </Field>
-      )}
-      <div className="grid grid-cols-2 gap-3">
-        <Field label={`Weekly (${profile.units})`}><input inputMode="decimal" className={inputCls} value={f.weekly} onChange={(e) => set({ weekly: e.target.value })} /></Field>
-        <Field label={`Longest run (${profile.units})`}><input inputMode="decimal" className={inputCls} value={f.longest} onChange={(e) => set({ longest: e.target.value })} /></Field>
+        <Field group label="Days you can run"><DayPicker value={days} onToggle={(d) => setDays(days.includes(d) ? (d === longDay ? days : days.filter((x) => x !== d)) : [...days, d].sort())} /></Field>
+        <Field group label="Long run day"><DayPicker value={[longDay]} tone="long" onToggle={(d) => { setLongDay(d); if (!days.includes(d)) setDays([...days, d].sort()); }} /></Field>
+        <Note tone="thr">Saving rebuilds upcoming workouts from next Monday.</Note>
+        {error && <p className="text-sm text-bad-text">{error}</p>}
+        <Button className="w-full" disabled={busy || days.length < runs} onClick={save}>Save and rebuild plan</Button>
       </div>
-      <Field group label="Experience">
-        <Segmented value={f.experience} onChange={(v) => set({ experience: v })}
-          options={[{ value: "beginner", label: "New" }, { value: "intermediate", label: "Some" }, { value: "advanced", label: "Lots" }]} />
-      </Field>
-      <Field label={`Runs per week: ${f.runs}`}>
-        <input type="range" min={2} max={6} value={f.runs} onChange={(e) => set({ runs: Number(e.target.value) })} className="w-full accent-[#c6f432]" />
-      </Field>
-      <Field group label="Long run day"><DayPicker value={[f.longDay]} onToggle={(d) => set({ longDay: d })} disabled={f.restDays} /></Field>
-      <Field group label="Rest days">
-        <DayPicker value={f.restDays} disabled={[f.longDay]}
-          onToggle={(d) => set({ restDays: f.restDays.includes(d) ? f.restDays.filter((x) => x !== d) : [...f.restDays, d] })} />
-      </Field>
-      {error && <p className="text-sm text-rose-300">{error}</p>}
-      <div className="flex gap-2">
-        <Button kind="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-        <Button className="flex-1" disabled={busy} onClick={save}>{busy ? "Regenerating…" : "Regenerate plan"}</Button>
-      </div>
-    </Card>
+    </Sheet>
   );
 }
 
-function fromProfile(p: Profile) {
-  return {
-    goal: p.goal, useDate: !!p.race_date, raceDate: p.race_date ?? "", weeks: p.plan_weeks ?? 12,
-    weekly: String(p.weekly), longest: String(p.longest_run), runs: p.runs_per_week, longDay: p.long_run_day,
-    restDays: p.rest_days, experience: p.experience,
-  };
-}
-
-function Backup() {
-  const fileRef = useRef<HTMLInputElement>(null);
+function BackupSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [msg, setMsg] = useState<string | null>(null);
+  const [paste, setPaste] = useState("");
+  const [reset, setReset] = useState(false);
   const saved = lastSaved();
-
-  const restore = async (file: File | undefined) => {
-    if (!file) return;
-    try {
-      const data = JSON.parse(await file.text());
-      if (!confirm("Replace everything on this phone with this backup?")) return;
-      await api.importBackup(data);
-      setMsg("Backup restored.");
-    } catch (e) {
-      setMsg(`Couldn't restore: ${(e as Error).message}`);
-    } finally {
-      if (fileRef.current) fileRef.current.value = "";
-    }
+  const restore = async (text: string) => {
+    try { await api.importBackup(JSON.parse(text)); setMsg("Restored."); }
+    catch (e) { setMsg(`Couldn't restore: ${(e as Error).message}`); }
   };
-
-  const wipe = async () => {
-    if (!confirm("Delete your plan, runs and history from this phone? This can't be undone.")) return;
-    await api.reset();
-  };
-
   return (
-    <Card className="space-y-3">
-      <div>
-        <h3 className="font-semibold">Backup</h3>
-        <p className="text-sm text-slate-400 mt-1">
-          Everything is stored only on this phone. Save a backup to Files or iCloud Drive now and then, or before deleting the app.
-          {saved ? ` Last change ${new Date(saved).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` : ""}
-        </p>
+    <Sheet open={open} onClose={onClose} title="Backup">
+      <div className="space-y-4">
+        <p className="text-sm text-muted">Everything lives on this phone{saved ? `; last saved ${new Date(saved).toLocaleString()}` : ""}. Keep a backup before deleting the app or switching phones.</p>
+        <div className="grid grid-cols-2 gap-2">
+          <Button kind="secondary" onClick={() => { try { downloadBackup(api.exportState()); } catch { setMsg("Downloads are blocked here: use Copy."); } }}>Save file</Button>
+          <Button kind="secondary" onClick={async () => {
+            try { await navigator.clipboard.writeText(JSON.stringify(api.exportState())); setMsg("Backup copied. Paste it into Notes or a file."); }
+            catch { setMsg("Couldn't copy here."); }
+          }}>Copy</Button>
+        </div>
+        <label className="block">
+          <span className="cap block mb-2">Restore from a file</span>
+          <input type="file" accept="application/json,.json" className="text-sm" onChange={async (e) => { const f = e.target.files?.[0]; if (f) await restore(await f.text()); }} />
+        </label>
+        <Field label="Or paste a backup">
+          <textarea className={`${inputCls} min-h-20 py-2 font-mono text-xs`} value={paste} onChange={(e) => setPaste(e.target.value)} />
+        </Field>
+        <Button kind="secondary" className="w-full" disabled={!paste.trim()} onClick={() => void restore(paste)}>Restore pasted backup</Button>
+        {msg && <Note>{msg}</Note>}
+        <div className="border-t border-line pt-4">
+          {reset ? (
+            <div className="grid grid-cols-2 gap-2">
+              <Button kind="secondary" onClick={() => setReset(false)}>Keep my data</Button>
+              <Button kind="danger" onClick={async () => { await api.reset(); onClose(); navigate("/", true); }}>Erase everything</Button>
+            </div>
+          ) : <Button kind="ghost" className="w-full !text-bad-text" onClick={() => setReset(true)}>Start over</Button>}
+        </div>
       </div>
-      <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void restore(e.target.files?.[0])} />
-      <div className="flex gap-2">
-        <Button kind="secondary" className="flex-1" onClick={() => downloadBackup(api.exportState())}>Save backup</Button>
-        <Button kind="secondary" className="flex-1" onClick={() => fileRef.current?.click()}>Restore</Button>
-      </div>
-      {msg && <p className="text-sm text-slate-300">{msg}</p>}
-      <Button kind="danger" className="w-full" onClick={wipe}>Erase all data</Button>
-    </Card>
+    </Sheet>
   );
 }

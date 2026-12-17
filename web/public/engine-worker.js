@@ -2,13 +2,16 @@
    Messages in:  {id, fn, payload}   (payload is a JSON string)
    Messages out: {id, result}        (result is the JSON string from engine.bridge.call)
                  {id, error}         (startup failure) */
-import { loadPyodide } from "/pyodide/pyodide.mjs";
+import { loadPyodide } from "./pyodide/pyodide.mjs";
 
 let ready = null;
 
 async function boot() {
-  const pyodide = await loadPyodide({ indexURL: "/pyodide/" });
-  const bundle = await (await fetch("/engine-bundle.json")).json();
+  const b64 = await (await fetch(new URL("./pyodide/python_stdlib.b64.txt", self.location.href))).text();
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const stdLibURL = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
+  const pyodide = await loadPyodide({ indexURL: new URL("./pyodide/", self.location.href).href, stdLibURL });
+  const bundle = await (await fetch(new URL("./engine-bundle.json", self.location.href))).json();
   for (const [path, text] of Object.entries(bundle)) {
     const full = "/home/pyodide/" + path;
     const dir = full.slice(0, full.lastIndexOf("/"));

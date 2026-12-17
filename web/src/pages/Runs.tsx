@@ -1,60 +1,59 @@
 import { useState } from "react";
-import { api, type LogResult } from "../api";
-import { Button, Card, ErrorBox, Screen, Spinner } from "../components/ui";
+import { api } from "../api";
 import { LogRunSheet } from "../components/LogRunSheet";
-import { fmtDay, fmtDist } from "../format";
+import { Button, ErrorBox, Screen, Spinner } from "../components/ui";
+import { CATEGORY_STYLE, fmtDay } from "../format";
 import { navigate } from "../router";
 import { useAsync } from "../useAsync";
-import { ResultCard } from "./Home";
+
+const FILTERS = [{ id: "all", label: "All" }, { id: "quality", label: "Workouts" }, { id: "long", label: "Long" }, { id: "easy", label: "Easy" }];
 
 export function Runs() {
-  const runs = useAsync(api.runs);
-  const profile = useAsync(api.profile);
+  const h = useAsync(api.history);
+  const plan = useAsync(api.plan);
+  const [f, setF] = useState("all");
   const [logOpen, setLogOpen] = useState(false);
-  const [result, setResult] = useState<LogResult | null>(null);
-  const units = profile.data?.units ?? "mi";
-
-  const remove = async (id: number) => {
-    if (!confirm("Delete this run? Its workout goes back to planned.")) return;
-    await api.deleteRun(id);
-  };
-
+  const u = plan.data?.units ?? "mi";
+  const match = (c: string) => f === "all" || c === f || (f === "easy" && c === "recovery");
   return (
-    <Screen title="Runs" right={<button onClick={() => setLogOpen(true)} className="text-accent min-h-11 pl-3 font-semibold">+ Log</button>}>
-      {result && <ResultCard result={result} onClose={() => setResult(null)} />}
-      {runs.loading && !runs.data ? <Spinner /> : runs.error && !runs.data ? <ErrorBox message={runs.error} onRetry={runs.reload} /> : (
-        runs.data!.length === 0 ? (
-          <Card>
-            <h2 className="font-semibold mb-1">No runs yet</h2>
-            <p className="text-sm text-slate-400">Log each run by hand or from a screenshot of your watch or running app. Logged runs check off workouts and tune your paces.</p>
-            <Button className="w-full mt-3" onClick={() => setLogOpen(true)}>Log a run</Button>
-          </Card>
-        ) : (
-          <Card>
-            <ul className="divide-y divide-line/60">
-              {runs.data!.map((r) => (
-                <li key={r.id} className="py-3 flex items-center gap-3">
-                  <button className="flex-1 text-left" disabled={!r.workout_id} onClick={() => r.workout_id && navigate(`/workout/${r.workout_id}`)}>
-                    <div className="text-xs text-slate-500">{fmtDay(r.date)}{r.workout_title ? ` · ${r.workout_title}` : " · unplanned"}</div>
-                    <div className="tabular">
-                      <span className="font-semibold">{fmtDist(r.distance, units, 2)}</span>
-                      <span className="text-slate-400"> · {r.duration}{r.pace ? ` · ${r.pace}/${units}` : ""}</span>
-                    </div>
-                    <div className="text-xs text-slate-500">
-                      {[r.avg_hr ? `${Math.round(r.avg_hr)} bpm` : null, r.rpe ? `RPE ${r.rpe}` : null, r.feel,
-                        r.hit === true ? "on target" : r.hit === false ? "off target" : null].filter(Boolean).join(" · ")}
-                    </div>
-                  </button>
-                  <button aria-label="Delete run" onClick={() => void remove(r.id)} className="min-h-11 min-w-11 text-slate-500 active:text-rose-300">
-                    <svg viewBox="0 0 24 24" className="h-5 w-5 mx-auto" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )
+    <Screen back={{ label: "Progress", to: "/progress" }} title="Run history" right={<Button kind="ghost" onClick={() => setLogOpen(true)}>+ Log</Button>}>
+      <div className="flex flex-wrap gap-2">
+        {FILTERS.map((x) => (
+          <button key={x.id} aria-pressed={f === x.id} onClick={() => setF(x.id)}
+            className={`h-9 px-3.5 rounded-full border text-[13px] font-bold ${f === x.id ? "bg-accent border-accent text-black" : "bg-surface border-line"}`}>{x.label}</button>
+        ))}
+      </div>
+      {h.loading && !h.data && <Spinner />}
+      {h.error && <ErrorBox message={h.error} />}
+      {h.data && h.data.length === 0 && (
+        <div className="rounded-[14px] border-2 border-dashed border-line p-6 text-center space-y-3">
+          <p className="display text-[26px]">No runs yet</p>
+          <p className="text-sm text-muted">Log a run after you finish it, typed in or from a screenshot.</p>
+          <Button className="w-full" onClick={() => setLogOpen(true)}>Log a run</Button>
+        </div>
       )}
-      <LogRunSheet open={logOpen} onClose={() => setLogOpen(false)} units={units} onLogged={setResult} />
+      {h.data?.map((g) => {
+        const runs = g.runs.filter((r) => match(r.category));
+        if (!runs.length) return null;
+        return (
+          <section key={g.start} className="space-y-1.5">
+            <p className="cap flex justify-between pt-2"><span>{g.index ? `Week ${g.index} · ` : ""}{fmtDay(g.start, { month: "short", day: "numeric" })}</span>
+              <span className="text-ink">{g.distance}{g.planned ? ` of ${g.planned}` : ""} {u}</span></p>
+            {runs.map((r) => (
+              <button key={r.id} onClick={() => navigate(`/run/${r.id}`)} className="w-full flex items-center gap-3 rounded-xl bg-surface px-3 py-2.5 text-left">
+                <span className={`w-1 self-stretch rounded ${CATEGORY_STYLE[r.category].bar}`} />
+                <span className="w-10 text-xs text-muted leading-tight">{fmtDay(r.date, { weekday: "short" })}<br /><b className="text-ink text-[15px]">{Number(r.date.slice(8))}</b></span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[15px] font-bold truncate">{r.title}</span>
+                  <span className="block text-[13px] text-muted truncate">{r.duration}{r.pace ? ` · ${r.pace}/${u}` : ""}{r.hit ? " · on target" : ""}{r.shoe ? ` · ${r.shoe}` : ""}</span>
+                </span>
+                <span className="display text-[22px]">{r.distance}</span>
+              </button>
+            ))}
+          </section>
+        );
+      })}
+      <LogRunSheet open={logOpen} onClose={() => setLogOpen(false)} units={u} />
     </Screen>
   );
 }

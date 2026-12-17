@@ -50,14 +50,14 @@ export function MoveSheet({ workout, weekStart, weekWorkouts, restDays, open, on
           const selected = date === target;
           return (
             <button key={date} disabled={current} onClick={() => pick(date)}
-              className={`w-full flex items-center gap-3 rounded-xl border px-3 min-h-14 text-left ${selected ? "border-accent bg-accent/10" : "border-line bg-panel-2"} disabled:opacity-50`}>
+              className={`w-full flex items-center gap-3 rounded-xl border px-3 min-h-14 text-left ${selected ? "border-accent bg-accent-tint" : "border-line bg-surface"} disabled:opacity-50`}>
               <div className="w-24">
                 <div className="font-medium">{name}</div>
-                <div className="text-xs text-slate-500">{fmtDay(date, { month: "short", day: "numeric" })}</div>
+                <div className="text-xs text-muted">{fmtDay(date, { month: "short", day: "numeric" })}</div>
               </div>
-              <div className="flex-1 text-sm text-slate-300">
+              <div className="flex-1 text-sm text-ink/80">
                 {current ? "Currently here" : other ? (
-                  <span className="inline-flex items-center gap-2"><span className={`h-2 w-2 rounded-full ${CATEGORY_STYLE[other.category].dot}`} />{other.title} (swaps)</span>
+                  <span className="inline-flex items-center gap-2"><span className={`h-2 w-2 rounded-full ${CATEGORY_STYLE[other.category].bar}`} />{other.title} (swaps)</span>
                 ) : restDays.includes(i) ? "Rest day" : "Free"}
               </div>
             </button>
@@ -65,11 +65,11 @@ export function MoveSheet({ workout, weekStart, weekWorkouts, restDays, open, on
         })}
       </div>
       {warnings.length > 0 && (
-        <div className="mt-4 rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 text-sm text-amber-200 space-y-1">
-          {warnings.map((w) => <p key={w}>⚠︎ {w}</p>)}
+        <div className="mt-4 rounded-xl bg-thr-tint p-3 text-sm text-thr-text space-y-1">
+          {warnings.map((w) => <p key={w}>! {w}</p>)}
         </div>
       )}
-      {error && <p className="mt-3 text-sm text-rose-300">{error}</p>}
+      {error && <p className="mt-3 text-sm text-bad-text">{error}</p>}
       <Button className="w-full mt-4" disabled={!target || busy} onClick={confirm}>
         {warnings.length ? "Move anyway" : "Move"}
       </Button>

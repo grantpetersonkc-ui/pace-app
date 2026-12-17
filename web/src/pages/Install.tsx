@@ -21,7 +21,7 @@ export function Install() {
       </ol>
       <div className="flex items-center gap-4 pt-1">
         <div className="flex flex-col items-center gap-1.5">
-          <span className="h-16 w-16 rounded-[15px] bg-accent flex items-center justify-center display font-black text-[40px] text-black">P</span>
+          <img src="./icons/icon-192.png" alt="" className="h-16 w-16 rounded-[15px] border border-line" />
           <span className="text-xs text-ink/80">Pace</span>
         </div>
         <p className="text-sm text-ink/80 leading-relaxed">Opens full screen like an app and works offline. Its data is separate from Safari's, so set it up from the icon.</p>

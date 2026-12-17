@@ -1,7 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0b0f14"/>
-  <g fill="none" stroke="#c6f432" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M214 376V150h78a68 68 0 0 1 0 136h-78" stroke-width="44"/>
-    <path d="M86 196h70M110 250h46M134 304h22" stroke-width="22" opacity="0.85"/>
+  <rect width="512" height="512" fill="#000000"/>
+  <g transform="translate(20 0) translate(268 256) skewX(-14) translate(-268 -256)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- the P -->
+    <path d="M232 384V136h84a76 76 0 0 1 0 152h-84" stroke="#FF5A1F" stroke-width="52"/>
+    <!-- speed lines -->
+    <path d="M78 190h86M104 250h60M130 310h34" stroke="#FF5A1F" stroke-width="24" opacity="0.55"/>
   </g>
 </svg>

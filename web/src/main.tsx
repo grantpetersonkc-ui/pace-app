@@ -16,13 +16,12 @@ const isText = (el: Element | null) =>
 document.addEventListener("focusout", () => {
   window.setTimeout(() => {
     if (isText(document.activeElement)) return;
-    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    window.scrollTo(0, Math.min(window.scrollY, max));
+    window.scrollTo(0, 0); // the page never scrolls (the app scrolls inside #root); undo any nudge from the keyboard
   }, 120);
 });
 window.visualViewport?.addEventListener("resize", () => {
   const vv = window.visualViewport!;
-  if (!isText(document.activeElement) && vv.offsetTop > 0) window.scrollTo(0, window.scrollY);
+  if (!isText(document.activeElement) && (vv.offsetTop > 0 || window.scrollY > 0)) window.scrollTo(0, 0);
 });
 
 createRoot(document.getElementById("root")!).render(

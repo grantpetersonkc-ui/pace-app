@@ -25,7 +25,7 @@ import { Shoes } from "./pages/Shoes";
 import { Swap } from "./pages/Swap";
 import { WorkoutDetail } from "./pages/WorkoutDetail";
 import { applyAutoTheme, setTourPending } from "./prefs";
-import { back, isMorphing, navDirection, navigate, usePath } from "./router";
+import { back, isMorphing, navDirection, navigate, scrollToTop, usePath } from "./router";
 import { requestPersistence } from "./storage";
 import { Debug } from "./pages/Debug";
 
@@ -85,7 +85,7 @@ export default function App() {
   );
   if (!status) return <Loading />;
   if (onboarding || !status.onboarded || !status.has_plan)
-    return <Onboarding onDone={(tour) => { if (tour) setTourPending(true); setOnboarding(false); navigate("/", true); window.scrollTo(0, 0); }} />;
+    return <Onboarding onDone={(tour) => { if (tour) setTourPending(true); setOnboarding(false); navigate("/", true); scrollToTop(); }} />;
 
   const m = (re: RegExp) => path.match(re);
   let page;

@@ -13,6 +13,9 @@ const toPath = (hash: string) => {
 
 export const currentPath = () => toPath(window.location.hash);
 
+/** The app scrolls inside #root, not the page (see index.css). */
+export const scrollToTop = () => { const r = document.getElementById("root"); if (r) r.scrollTop = 0; window.scrollTo(0, 0); };
+
 /** Which way the last navigation went, for page transitions. Browser back / swipe-back counts as "back". */
 let dir: "forward" | "back" = "forward";
 let pendingForward = false;
@@ -26,7 +29,7 @@ export function navigate(to: string, replace = false) {
   if (replace) window.history.replaceState(null, "", hash ? "#" + hash : window.location.pathname + window.location.search);
   else window.location.hash = hash;
   window.dispatchEvent(new Event("pace:navigate"));
-  window.scrollTo(0, 0);
+  scrollToTop();
 }
 
 export function usePath(): string {

@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { navigate } from "../router";
 
 const TABS = [
@@ -11,14 +10,6 @@ const TABS = [
 const SECTION: Record<string, string> = { "/runs": "/progress", "/recap": "/progress", "/load": "/progress", "/shoes": "/settings", "/goal": "/plan", "/race": "/" };
 
 export function TabBar({ path }: { path: string }) {
-  // iOS Home Screen apps sometimes lift pinned bars above the home indicator and won't draw anything
-  // of ours in the strip left behind; only the page's base background shows there. Make that orange
-  // while the tab bar is on screen so the strip reads as part of the bar.
-  useEffect(() => {
-    const root = document.documentElement;
-    root.style.backgroundColor = "#FF5A1F";
-    return () => { root.style.backgroundColor = ""; };
-  }, []);
   const root = "/" + (path.split("/")[1] ?? "");
   const active = SECTION[root] ?? (path.startsWith("/workout") || path.startsWith("/run") ? "" : root);
   const onIdx = Math.max(0, TABS.findIndex((t) => active === t.path || (t.path === "/" && (active === "/" || active === ""))));

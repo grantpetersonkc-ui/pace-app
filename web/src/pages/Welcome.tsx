@@ -28,6 +28,15 @@ export function Welcome({ onDone }: { onDone: () => void }) {
     return () => cancelAnimationFrame(raf);
   }, [i, paused, last]);
 
+  // iPhone Home Screen apps show the page background under the home indicator, not this layer:
+  // paint it black while the intro is up so there's no light strip at the bottom
+  useEffect(() => {
+    const els = [document.documentElement, document.body];
+    const prev = els.map((e) => e.style.backgroundColor);
+    els.forEach((e) => { e.style.backgroundColor = "#000"; });
+    return () => els.forEach((e, k) => { e.style.backgroundColor = prev[k]; });
+  }, []);
+
   const go = (d: number) => setI((x) => Math.max(0, Math.min(last, x + d)));
   const down = (e: React.PointerEvent) => { touch.current = { x: e.clientX, t: Date.now() }; setPaused(true); };
   const up = (e: React.PointerEvent) => {

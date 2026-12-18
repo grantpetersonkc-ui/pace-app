@@ -7,8 +7,8 @@ import { Sheet } from "./ui";
 const mondayOf = (iso: string) => addDays(iso, -((parseDate(iso).getDay() + 6) % 7));
 
 /** Runna-style header: week chip with progress ring, Mon–Sun with workout dots, swipe for other weeks. */
-export function WeekCalendar({ plan, series, today, selected, onSelect, left, right }: {
-  plan: Plan | null; series: SeriesWeek[] | null; today: string; selected: string; onSelect: (iso: string) => void;
+export function WeekCalendar({ plan, series, today, selected, onSelect, left, right, runDays }: {
+  plan: Plan | null; series: SeriesWeek[] | null; today: string; selected: string; onSelect: (iso: string) => void; runDays?: Set<string>;
   left?: ReactNode; right?: ReactNode;
 }) {
   const [weekStart, setWeekStart] = useState(() => mondayOf(selected));
@@ -82,7 +82,8 @@ export function WeekCalendar({ plan, series, today, selected, onSelect, left, ri
                   {w ? (done ? <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="text-good"><path d="M20 6 9 17l-5-5" /></svg>
                     : w.status === "missed" ? <span className="h-1.5 w-1.5 rounded-full bg-bad" />
                     : w.status === "skipped" ? <span className="h-1.5 w-1.5 rounded-full border border-dim" />
-                    : <span className={`h-1.5 w-1.5 rounded-full ${CATEGORY_STYLE[w.category].bar}`} />) : null}
+                    : <span className={`h-1.5 w-1.5 rounded-full ${CATEGORY_STYLE[w.category].bar}`} />)
+                    : runDays?.has(iso) ? <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="text-good"><path d="M20 6 9 17l-5-5" /></svg> : null}
                 </span>
               </button>
             );

@@ -25,7 +25,7 @@ export function RpePicker({ value, onChange }: { value: number | null; onChange:
 
 
 export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
-  open: boolean; onClose: () => void; units: Units; defaultDate?: string; onLogged?: (r: LogResult) => void;
+  open: boolean; onClose: () => void; units: Units; defaultDate?: string; onLogged?: (r: LogResult, date: string) => void;
 }) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const touched = useRef({ distance: false, duration: false });
@@ -104,7 +104,7 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
         date, distance: Number(distance), duration: duration.trim(), avg_hr: hr ? Number(hr) : null,
         rpe, feel, source,
       });
-      onLogged?.(r);
+      onLogged?.(r, date);
       const w = r.matched;
       const verdict = w ? paceVerdict(w.category, w.main_pace, runPace(Number(distance), duration), units) : null;
       const extra = [r.decision?.reason, verdict].filter(Boolean) as string[];

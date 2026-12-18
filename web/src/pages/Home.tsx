@@ -1,6 +1,6 @@
 import { CountUp } from "../components/CountUp";
 import { useState } from "react";
-import { api, type Prediction } from "../api";
+import { api, type Prediction, type Run } from "../api";
 import { CheckInSheet } from "../components/CheckIn";
 import { LogRunSheet } from "../components/LogRunSheet";
 import { Shape } from "../components/Shape";
@@ -8,7 +8,7 @@ import { WeekCalendar } from "../components/WeekCalendar";
 import { TODAY_TOUR, Tour } from "../components/Tour";
 import { setTourPending, tourPending } from "../prefs";
 import { Button, Chip, ErrorBox, Spinner } from "../components/ui";
-import { CATEGORY_STYLE, fmtDay, GOAL_LABEL, parseDate } from "../format";
+import { CATEGORY_STYLE, FEEL_LABEL, fmtDay, GOAL_LABEL, parseDate } from "../format";
 import { getName, recapSeen } from "../prefs";
 import { navigate } from "../router";
 import { toast } from "../toast";
@@ -23,6 +23,7 @@ export function Home() {
   const [checkOpen, setCheckOpen] = useState(false);
   const [logDate, setLogDate] = useState<string | undefined>(undefined);
   const plan = useAsync(api.plan);
+  const runs = useAsync(api.runs);
   const [selRaw, setSel] = useState<string | null>(null);
   const [touring, setTouring] = useState(tourPending);
   // full detail (steps, run) for a day other than today
@@ -47,12 +48,15 @@ export function Home() {
   const selPlanned = isToday ? w : allW.find((x) => x.date === sel) ?? null;
   const dayW = isToday ? w : selDetail.data && selPlanned && selDetail.data.id === selPlanned.id ? selDetail.data : null;
   const beforePlan = !!plan.data?.begins && sel < plan.data.begins;
+  // every run logged on the selected day; the one matched to the planned workout shows in its card
+  const dayRuns = (runs.data ?? []).filter((r) => r.date === sel && r.id !== dayW?.run?.id).sort((a, b) => a.id - b.id);
+  const runDays = new Set((runs.data ?? []).map((r) => r.date));
   const upcoming = allW.filter((x) => x.date > d.today && x.status === "planned").sort((a, b2) => a.date.localeCompare(b2.date)).slice(0, 3);
 
   return (
     <div className="min-h-dvh pl-safe pr-safe pb-20">
       <div className="sticky top-0 z-30 px-5 max-w-xl mx-auto">
-        <WeekCalendar plan={plan.data} series={series.data} today={d.today} selected={sel} onSelect={setSel}
+        <WeekCalendar plan={plan.data} series={series.data} today={d.today} selected={sel} onSelect={setSel} runDays={runDays}
           left={<button onClick={() => navigate("/settings")} aria-label="Settings" className="h-8 w-8 rounded-full bg-raised flex items-center justify-center display text-[15px] text-ink">{name ? name.slice(0, 1).toUpperCase() : <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>}</button>}
           right={<button onClick={() => { setLogDate(undefined); setLogOpen(true); }} data-tour="log" aria-label="Log a run" className="h-10 w-10 -mr-2 flex items-center justify-center text-ink">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></button>} />
@@ -123,15 +127,19 @@ export function Home() {
                 </button>
               </section>
             ) : (
+              dayW.run ? (
+                <RunCard run={dayW.run} u={u} label={dayW.status === "partial" ? "Partly done" : "Done"} title={dayW.title} bar={CATEGORY_STYLE[dayW.category].bar} />
+              ) : (
               <section className="rounded-2xl bg-surface p-5 space-y-2">
-                <p className={`cap ${dayW.status === "missed" ? "!text-bad-text" : dayW.status === "skipped" ? "" : "!text-good"}`}>{dayW.status === "completed" ? "Done" : dayW.status === "partial" ? "Partly done" : dayW.status === "missed" ? "Missed" : "Skipped"}</p>
+                <p className={`cap ${dayW.status === "missed" ? "!text-bad-text" : dayW.status === "skipped" ? "" : "!text-good"}`}>{dayW.status === "missed" ? "Missed" : dayW.status === "skipped" ? "Skipped" : "Done"}</p>
                 <h3 className="display text-[30px]">{dayW.title}</h3>
-                {dayW.run ? <p className="text-sm text-muted">{dayW.run.distance} {u} · {dayW.run.duration}{dayW.run.pace ? ` · ${dayW.run.pace}/${u}` : ""}</p> : <p className="text-sm text-muted">{dayW.distance} {u} planned</p>}
-                <Button kind="secondary" className="w-full" onClick={() => navigate(dayW.run ? `/run/${dayW.run.id}` : `/workout/${dayW.id}`)}>{dayW.run ? "See summary" : "See workout"}</Button>
+                <p className="text-sm text-muted">{dayW.distance} {u} planned</p>
+                <Button kind="secondary" className="w-full" onClick={() => navigate(`/workout/${dayW.id}`)}>See workout</Button>
               </section>
+              )
             )) : selPlanned && !dayW ? (
               <div className="rounded-2xl bg-surface p-5"><Spinner /></div>
-            ) : (
+            ) : dayRuns.length > 0 ? null : (
               <section className="rounded-2xl bg-surface px-4 py-3.5 flex items-center gap-3.5">
                 <span aria-hidden="true" className="h-11 w-11 shrink-0 rounded-full bg-raised flex items-center justify-center text-muted">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
@@ -142,6 +150,14 @@ export function Home() {
                 </div>
                 {sel <= d.today && <button onClick={() => { setLogDate(sel === d.today ? undefined : sel); setLogOpen(true); }} className="text-[13px] font-bold text-accent-text min-h-11 whitespace-nowrap">Ran? Log it</button>}
               </section>
+            )}
+            {dayRuns.length > 0 && (
+              <div className={`space-y-2.5 ${dayW ? "mt-2.5" : ""}`}>
+                {dayRuns.map((r) => (
+                  <RunCard key={r.id} run={r} u={u} label={dayW ? "Extra run" : beforePlan ? "Before your plan" : selPlanned ? "Logged" : "Rest-day run"}
+                    title={dayW ? "Extra miles" : "Logged run"} note={!dayW ? "Counts toward your fitness and weekly miles." : undefined} />
+                ))}
+              </div>
             )}
           </div>
         </section>
@@ -174,8 +190,33 @@ export function Home() {
       </main>
 
       {touring && plan.data && <Tour steps={TODAY_TOUR} onClose={() => { setTouring(false); setTourPending(false); }} />}
-      <LogRunSheet open={logOpen} onClose={() => setLogOpen(false)} units={u} defaultDate={logDate} onLogged={() => { void missed.reload(); void t.reload(); }} />
+      <LogRunSheet open={logOpen} onClose={() => setLogOpen(false)} units={u} defaultDate={logDate} onLogged={(_r, date) => { void missed.reload(); void t.reload(); void runs.reload(); void plan.reload(); setSel(date); }} />
       <CheckInSheet run={d.checkin} open={checkOpen} onClose={() => setCheckOpen(false)} />
     </div>
+  );
+}
+
+/** A logged run on Today: the numbers big, tap for the full summary. */
+function RunCard({ run, u, label, title, bar, note }: { run: Run; u: string; label: string; title: string; bar?: string; note?: string }) {
+  return (
+    <button onClick={() => navigate(`/run/${run.id}`)} className="w-full text-left rounded-2xl bg-surface p-4 space-y-3">
+      <div className="flex items-center justify-between">
+        <p className="cap !text-good flex items-center gap-1.5">
+          <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+          {label}
+        </p>
+        <span className="text-[13px] font-bold text-accent-text">Summary ›</span>
+      </div>
+      <div className="flex items-center gap-3">
+        {bar && <span className={`w-1 self-stretch rounded ${bar}`} />}
+        <h3 className="display text-[24px] leading-none">{title}</h3>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <div><p className="text-[11px] text-muted font-semibold">Distance</p><p className="display text-[26px] leading-tight">{run.distance}<span className="text-[13px]"> {u}</span></p></div>
+        <div><p className="text-[11px] text-muted font-semibold">Time</p><p className="display text-[26px] leading-tight tabular">{run.duration}</p></div>
+        <div><p className="text-[11px] text-muted font-semibold">{run.avg_hr ? "Avg HR" : "Pace"}</p><p className="display text-[26px] leading-tight tabular">{run.avg_hr ? Math.round(run.avg_hr) : run.pace ?? "–"}<span className="text-[13px]">{run.avg_hr ? " bpm" : run.pace ? `/${u}` : ""}</span></p></div>
+      </div>
+      {(run.rpe || note) && <p className="text-[13px] text-muted">{run.rpe ? `Effort ${run.rpe}/10${run.feel ? ` · ${FEEL_LABEL[run.feel]}` : ""}` : ""}{run.rpe && note ? " · " : ""}{note ?? ""}</p>}
+    </button>
   );
 }

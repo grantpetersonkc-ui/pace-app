@@ -24,6 +24,11 @@ window.visualViewport?.addEventListener("resize", () => {
   if (!isText(document.activeElement) && (vv.offsetTop > 0 || window.scrollY > 0)) window.scrollTo(0, 0);
 });
 
+// Installed to the Home Screen: lets CSS make room for iOS's status-bar blur (see .standalone .pt-safe)
+if (window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true) {
+  document.documentElement.classList.add("standalone");
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />

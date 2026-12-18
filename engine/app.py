@@ -22,6 +22,8 @@ State shape (version 1):
 """
 from __future__ import annotations
 
+import re
+
 import copy
 from datetime import date, timedelta
 
@@ -39,7 +41,7 @@ from .workout_library import load_library, steps_totals
 STATE_VERSION = 1
 LIBRARY = load_library()
 EFFORT_LABELS = {"jog": "Easy jog", "hill": "Strong uphill effort", "all-out": "Hard, even effort"}
-ZONE_LABELS = {"E": "Easy", "M": "Marathon", "T": "Threshold", "I": "Interval", "R": "Repetition",
+ZONE_LABELS = {"E": "Easy", "M": "Steady", "T": "Threshold", "I": "Interval", "R": "Repetition",
                "RP": "Race pace"}
 HARD = ("quality", "long", "race")
 COMPLETE_FRACTION = 0.90   # ≥ 90 % of planned distance = completed, otherwise partial
@@ -110,7 +112,7 @@ def _build_plan(state: dict, vdot: float, today: date, reason: str, start_today:
                 continue
             workouts.append({"id": _new_id(state), "week": wk.index, "date": w.date.isoformat(),
                              "original_date": w.date.isoformat(), "template_id": w.template_id,
-                             "category": w.category, "title": w.title, "steps": w.steps,
+                             "category": w.category, "title": nice_title(w.title), "steps": w.steps,
                              "status": "planned", "run_id": None})
     state["plan"] = {
         "goal": p["goal"], "race_date": spec.race_date.isoformat() if spec.race_date else None,
@@ -293,12 +295,35 @@ def _run_view(r: dict, units: str) -> dict:
             "workout_id": r.get("workout_id"), "hit": r.get("hit")}
 
 
+WHY = {
+    "easy": "Builds your aerobic engine, the base everything else stands on, while your body recovers from harder days.",
+    "recovery": "Gets blood moving to help your legs recover, without adding stress.",
+    "long": "Teaches your body to keep going: stronger heart, more endurance, and the confidence to go the distance.",
+    "long_mp": "Practises steady race effort on tired legs, so race day feels familiar.",
+    "progression": "Teaches you to finish strong, speeding up as you tire, just like the end of a race.",
+    "tempo": "Raises the pace you can hold before tiring, so race pace starts to feel comfortable.",
+    "cruise_intervals": "Threshold work in chunks: more time at a pace that pushes back the point where you fade.",
+    "vo2_intervals": "Hard repeats that grow your top-end engine, which lifts every pace below it.",
+    "reps": "Short fast repeats that sharpen your form and leg speed so faster paces feel smoother.",
+    "hills": "Builds strength and power with less pounding than speed work on the flat.",
+    "race_pace": "Locks in the exact pace you'll race at, so your body knows it on the day.",
+    "time_trial": "A hard effort that checks your fitness, so Pace can set your paces accurately.",
+    "race": "Race day. Trust your training and enjoy it.",
+}
+
+
+def nice_title(t: str) -> str:
+    """'Progression 32min' -> 'Progression 32 min'."""
+    return re.sub(r"(\d)min\b", r"\1 min", t)
+
+
 def _workout_view(w: dict, state: dict, detail: bool = False) -> dict:
     plan, units = state["plan"], state["profile"]["units"]
     paces = goal_paces(plan["vdot"], plan["goal"])
     tot = steps_totals(w["steps"], paces)
     view = {"id": w["id"], "date": w["date"], "category": w["category"], "template_id": w["template_id"],
-            "title": w["title"], "distance": _dist(tot.distance_km, units), "seconds": round(tot.seconds),
+            "why": WHY.get(w["template_id"]),
+            "title": nice_title(w["title"]), "distance": _dist(tot.distance_km, units), "seconds": round(tot.seconds),
             "duration": format_duration(tot.seconds), "status": w["status"], "hard": w["category"] in HARD,
             "moved": w["date"] != w["original_date"], "treadmill": bool(w.get("treadmill")),
             "week": w["week"]}
@@ -371,7 +396,7 @@ def today_view(state: dict, today: date) -> dict:
         "week": {"index": row["index"] if row else None, "phase": row["phase"] if row else None,
                  "is_cutback": row["is_cutback"] if row else False,
                  "planned": _dist(planned, p["units"]), "done": _dist(done, p["units"]),
-                 "runs": [{"id": w["id"], "date": w["date"], "title": w["title"], "category": w["category"],
+                 "runs": [{"id": w["id"], "date": w["date"], "title": nice_title(w["title"]), "category": w["category"],
                            "status": w["status"]} for w in week]},
         "race": {"date": plan["race_date"], "days": (race - today).days, "goal": plan["goal"]} if race else None,
         "plan_start": plan["start"],

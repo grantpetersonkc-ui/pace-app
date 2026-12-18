@@ -114,7 +114,7 @@ button:active:not(:disabled) { transform: scale(.97); }
 }
 @keyframes pg-fwd  { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @keyframes pg-back { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
-@keyframes pg-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes pg-fade { from { opacity: .35; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes wk-next { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
 @keyframes wk-prev { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -131,3 +131,86 @@ button:active:not(:disabled) { transform: scale(.97); }
   .draw { stroke-dasharray: 1; animation: draw 1s cubic-bezier(.2,.8,.2,1) .15s both; }
 }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* plan-ready celebration */
+.ready-spark { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .ready-ring  { stroke-dasharray: 1; animation: draw .7s cubic-bezier(.65,0,.35,1) .1s both; }
+  .ready-fill  { animation: ready-pop .5s cubic-bezier(.3,1.6,.5,1) .7s both; }
+  .ready-check { stroke-dasharray: 1; animation: draw .4s cubic-bezier(.65,0,.35,1) .95s both; }
+  .ready-glow  { animation: ready-glow 2.6s ease-in-out .9s infinite both; }
+  .ready-spark { animation: ready-spark .75s cubic-bezier(.2,.8,.2,1) .95s both; }
+  .ready-line  { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; }
+}
+@keyframes ready-pop { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ready-glow { 0%,100% { transform: scale(.85); opacity: .5; } 50% { transform: scale(1.15); opacity: 1; } }
+@keyframes ready-spark {
+  0%   { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(.4); }
+  20%  { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-96px) scale(1); }
+}
+
+/* welcome intro */
+.welcome-in, .welcome-bar, .welcome-day, .welcome-confetti { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-glow { animation: fade-in 1s ease-out both; }
+  .welcome-in { animation: welcome-in .6s cubic-bezier(.2,.8,.2,1) both; }
+  .welcome-art { animation: fade-in .5s ease-out both; }
+  .welcome-run { animation: welcome-run 1.1s cubic-bezier(.2,.8,.2,1) both; }
+  .welcome-streak { animation: grow-x .9s cubic-bezier(.2,.8,.2,1) .55s both; transform-origin: left; }
+  .welcome-bar { animation: grow-y .8s cubic-bezier(.2,.8,.2,1) both; transform-origin: bottom; }
+  .welcome-day { animation: ready-pop .45s cubic-bezier(.3,1.6,.5,1) both; }
+  .welcome-pulse { animation: welcome-pulse 2.4s ease-in-out 2.7s infinite; }
+  .welcome-tape-l { animation: tape-l 1s cubic-bezier(.2,.8,.2,1) .3s both; }
+  .welcome-tape-r { animation: tape-r 1s cubic-bezier(.2,.8,.2,1) .3s both; }
+  .welcome-confetti { animation: confetti 1.4s cubic-bezier(.15,.7,.3,1) both; }
+  .welcome-cta { animation: welcome-cta 2s ease-in-out 1.6s infinite; }
+}
+@keyframes welcome-in { from { opacity: 0; transform: translateY(22px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes welcome-run { from { transform: translateX(-70vw); } to { transform: none; } }
+@keyframes welcome-pulse { 0%,100% { text-shadow: 0 0 0 rgba(255,90,31,0); } 50% { text-shadow: 0 0 36px rgba(255,90,31,.7); } }
+@keyframes tape-l { 0% { transform: none; } 40% { transform: none; } 100% { transform: rotate(-24deg) scaleX(.55); opacity: .85; } }
+@keyframes tape-r { 0% { transform: none; } 40% { transform: none; } 100% { transform: rotate(24deg) scaleX(.55); opacity: .85; } }
+@keyframes confetti { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 120px)) rotate(var(--r)); } }
+@keyframes welcome-cta { 0%,100% { box-shadow: 0 0 0 0 rgba(255,90,31,.55); } 50% { box-shadow: 0 0 0 10px rgba(255,90,31,0); } }
+
+/* ------------------------------------------------ polish pass */
+.skel { background: linear-gradient(90deg, var(--surface) 30%, var(--raised) 50%, var(--surface) 70%); background-size: 220% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .skel { animation: shimmer 1.3s linear infinite; }
+  .done-flip { animation: done-flip .6s cubic-bezier(.2,.9,.25,1.2) both; transform-origin: 50% 0; }
+  .check-draw path { stroke-dasharray: 30; animation: check-draw .45s ease-out .35s both; }
+  .shape-draw { animation: shape-draw .9s cubic-bezier(.2,.8,.2,1) .1s both; }
+  .float-pts { animation: float-pts 1.15s cubic-bezier(.5,0,.3,1) both; }
+  .badge-bump { animation: tab-bump .5s cubic-bezier(.3,1.6,.5,1); }
+  .rise-in { animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
+  ::view-transition-group(*) { animation-duration: .38s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+  /* the rest of the screen: old page leaves quickly, new one slides in, so the two never ghost over each other */
+  ::view-transition-old(root) { animation: vt-out .14s ease-in both; mix-blend-mode: normal; }
+  ::view-transition-new(root) { animation: vt-in .32s cubic-bezier(.2,.8,.2,1) .06s both; mix-blend-mode: normal; }
+  ::view-transition-old(tabbar), ::view-transition-new(tabbar) { animation: none; mix-blend-mode: normal; }
+  ::view-transition-old(tabbar):only-child { animation: tabbar-out .26s cubic-bezier(.4,0,1,1) both; }
+  ::view-transition-new(tabbar):only-child { animation: tabbar-in .3s cubic-bezier(.2,.8,.2,1) both; }
+  ::view-transition-old(hero) { animation: vt-hero-out .38s linear both; mix-blend-mode: normal; }
+  ::view-transition-group(hero) { background: var(--surface); border-radius: 14px; overflow: hidden; }
+  ::view-transition-new(hero) { animation: vt-hero-in .38s linear both; mix-blend-mode: normal; }
+  /* switching tabs: a quick, light fade with everything in place (no piece-by-piece rise) */
+  .no-stagger .stagger > * { animation: none; }
+  .pg-fade { animation-duration: .16s; }
+}
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateX(22px); } }
+@keyframes vt-hero-in { 0%, 20% { opacity: 0; } 55%, 100% { opacity: 1; } }
+@keyframes vt-hero-out { 0%, 50% { opacity: 1; } 75%, 100% { opacity: 0; } }
+@keyframes tabbar-out { to { transform: translateY(100%); } }
+@keyframes tabbar-in { from { transform: translateY(100%); } }
+@keyframes shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@keyframes done-flip { 0% { transform: perspective(700px) rotateX(-75deg) scale(.96); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes check-draw { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
+@keyframes shape-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes float-pts {
+  0% { transform: translate(-50%, 0) scale(.6); opacity: 0; }
+  18% { transform: translate(-50%, -24px) scale(1.15); opacity: 1; }
+  45% { transform: translate(-50%, -34px) scale(1); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--tx)), var(--ty)) scale(.35); opacity: .2; }
+}

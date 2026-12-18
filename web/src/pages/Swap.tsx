@@ -34,7 +34,7 @@ export function Swap({ id }: { id: number }) {
       </div>
       <p className="text-sm text-muted">Swaps keep this week's mileage in check and never put two hard days back to back.</p>
       {error && <p className="text-sm text-bad-text">{error}</p>}
-      <Button className="w-full" disabled={!pick || busy} onClick={apply}>Swap workout</Button>
+      <Button className="w-full" loading={busy} disabled={!pick || busy} onClick={apply}>Swap workout</Button>
     </Screen>
   );
 }

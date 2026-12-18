@@ -11,7 +11,7 @@ from datetime import date, timedelta
 
 from . import adapter as A
 from . import guardrails as G
-from .app import (HARD, LIBRARY, AppError, _change, _d, _dist, _new_id, _require, _workout_view, migrate,
+from .app import (HARD, LIBRARY, AppError, _change, _d, _dist, _new_id, _require, _run_view, _workout_view, migrate, nice_title,
                   race_result, regenerate)
 from .models import GOAL_DISTANCE_M
 from .pace_calculator import vdot_from_race
@@ -285,27 +285,43 @@ def run_missed_today(state: dict, workout_id: int, today: date) -> dict:
 
 
 def missed_view(state: dict, today: date) -> dict | None:
-    """The most recent missed workout from the last 3 days that hasn't been dealt with."""
+    """Missed workouts from the last 7 days that haven't been dealt with. The one that matters most
+    (a workout, then a long run, then the latest) leads; the rest are listed so they can be cleared together."""
     p, plan = _require(state)
     paces = _paces(state)
-    lo = (today - timedelta(days=3)).isoformat()
+    lo = (today - timedelta(days=7)).isoformat()
     cands = [w for w in plan["workouts"] if w["status"] == "missed" and not w.get("acknowledged")
              and w["date"] >= lo]
     if not cands:
         return None
-    w = max(cands, key=lambda x: x["date"])
+    rank = {"quality": 0, "long": 1}
+    cands.sort(key=lambda x: (rank.get(x["category"], 2), -_d(x["date"]).toordinal()))
+    w = cands[0]
     wk = _week_of(state, _d(w["date"]))
     week_ws = [x for x in plan["workouts"] if x["week"] == w["week"] and x["category"] != "race"]
     planned = sum(_km(x, paces) for x in week_ws)
-    missed_count = sum(1 for x in week_ws if x["status"] == "missed")
+    missed_in_week = [x for x in week_ws if x["status"] == "missed"]
     free_today = not any(x["date"] == today.isoformat() and x["status"] == "planned" for x in plan["workouts"])
-    return {"workout": _workout_view(w, state), "week_planned": _dist(planned, p["units"]),
-            "week_without": _dist(planned - _km(w, paces), p["units"]), "can_run_today": free_today,
-            "repeat_warning": A.repeat_week_reason(missed_count) if missed_count >= 2 else None,
+    others = sorted(cands[1:], key=lambda x: x["date"])
+    return {"workout": _workout_view(w, state), "others": [_workout_view(x, state) for x in others],
+            "count": len(cands), "week_planned": _dist(planned, p["units"]),
+            "week_without": _dist(planned - sum(_km(x, paces) for x in missed_in_week), p["units"]),
+            "can_run_today": free_today,
+            "repeat_warning": A.repeat_week_reason(len(missed_in_week)) if len(missed_in_week) >= 2 else None,
             "week": wk["index"] if wk else None}
 
 
 # ------------------------------------------------------------------ recap, load, progress
+
+def _partial(state: dict, wk: dict) -> bool:
+    """A week the plan only covers part of, because it was started mid-week."""
+    plan = state["plan"]
+    created = plan.get("created") or (plan.get("vdot_history") or [{}])[0].get("date")
+    if not created:
+        return False
+    start = _d(wk["start"])
+    return start < _d(created) <= start + timedelta(days=6)
+
 
 def _week_done(state: dict, wk: dict) -> tuple[float, int, float, list[int]]:
     lo = _d(wk["start"])
@@ -354,9 +370,13 @@ def week_recap(state: dict, week_index: int | None, today: date) -> dict:
         key = [f"{_d(w['date']):%a} {w['title']}" for w in sorted(nws, key=lambda w: w["date"])
                if w["category"] in ("quality", "long")]
         nxt_view = {"index": nxt["index"], "distance": _dist(nkm, units), "phase": nxt["phase"],
-                    "change_pct": round((nkm / planned - 1) * 100) if planned else None, "key": key,
+                    "change_pct": round((nkm / planned - 1) * 100) if planned and not _partial(state, wk) else None,
+                    "after_short_week": _partial(state, wk), "key": key,
                     "is_cutback": nxt["is_cutback"]}
-    return {"index": wk["index"], "start": wk["start"], "phase": wk["phase"], "planned": _dist(planned, units),
+    created = plan.get("created") or (plan.get("vdot_history") or [{}])[0].get("date")
+    first_day = created if _partial(state, wk) else wk["start"]
+    return {"index": wk["index"], "start": wk["start"], "first_day": first_day,
+            "end": (lo + timedelta(days=6)).isoformat(), "phase": wk["phase"], "short": _partial(state, wk), "planned": _dist(planned, units),
             "done": _dist(done_km, units), "runs": n_runs, "workouts": len(ws), "completed": completed,
             "time": format_duration(secs) if secs else "0:00", "avg_rpe": round(sum(rpes) / len(rpes), 1) if rpes else None,
             "highlights": highlights[:4], "next": nxt_view, "units": units}
@@ -374,7 +394,7 @@ def weekly_series(state: dict, today: date) -> list[dict]:
         out.append({"index": wk["index"], "start": wk["start"], "phase": wk["phase"], "is_cutback": wk["is_cutback"],
                     "planned": _dist(sum(_km(w, paces) for w in ws), units),
                     "done": _dist(done, units) if done is not None else None,
-                    "current": start <= today <= start + timedelta(days=6)})
+                    "current": start <= today <= start + timedelta(days=6), "short": _partial(state, wk)})
     return out
 
 
@@ -383,7 +403,8 @@ def load_view(state: dict, today: date) -> dict:
     series = weekly_series(state, today)
     cur = next((s for s in series if s["current"]), None)
     idx = series.index(cur) if cur else next((i for i, s in enumerate(series) if _d(s["start"]) > today), len(series))
-    prior = [s for s in series[max(0, idx - 4):idx]]
+    # a short first week (plan started mid-week) would make the next week look like a huge jump
+    prior = [s for s in series[max(0, idx - 4):idx] if not s.get("short")]
     # use what was actually run where we have it, else what was planned
     prior_vals = [s["done"] if s["done"] is not None and s["done"] > 0 else s["planned"] for s in prior]
     avg = sum(prior_vals) / len(prior_vals) if prior_vals else None
@@ -503,13 +524,21 @@ def goal_preview(state: dict, changes: dict, today: date) -> dict:
     p, plan = _require(state)
     goal = changes.get("goal") or p["goal"]
     race_date = changes.get("race_date") or (p["race_date"] if goal == p["goal"] else None)
-    weeks_now = len([wk for wk in plan["weeks"] if _d(wk["start"]) + timedelta(days=6) >= today])
+    gt = changes.get("goal_time")
+    old_gt = p.get("goal_time_s")
+    same_time = (not gt and not old_gt) or (gt and old_gt and abs(parse_duration(gt) - old_gt) < 1)
+    unchanged = goal == p["goal"] and (race_date or None) == (p.get("race_date") or None) and same_time
+    next_mon = today + timedelta(days=7 - today.weekday())
+    # weeks from next Monday on, since that's where a rebuilt plan starts
+    weeks_now = len([wk for wk in plan["weeks"] if _d(wk["start"]) >= next_mon])
     weeks_new = None
     if race_date:
-        weeks_new = max(0, ((_d(race_date) - today).days + 6) // 7)
+        weeks_new = max(0, (_d(race_date) - next_mon).days // 7 + 1)
     out = {"weeks_now": weeks_now, "weeks_new": weeks_new, "vdot": round(plan["vdot"], 1), "needed_vdot": None,
-           "notes": []}
-    gt = changes.get("goal_time")
+           "notes": [], "unchanged": bool(unchanged)}
+    if unchanged:
+        out["notes"].append({"ok": True, "text": "That's your current goal. Nothing to change."})
+        return out
     if gt and goal in GOAL_DISTANCE_M:
         try:
             need = vdot_from_race(GOAL_DISTANCE_M[goal], parse_duration(gt))
@@ -643,7 +672,7 @@ def history_view(state: dict) -> list[dict]:
         g["runs"].append({"id": r["id"], "date": r["date"], "distance": _dist(r["distance_km"], units),
                           "duration": format_duration(r["duration_s"]),
                           "pace": format_pace(pace_to_display(pace, units)) if pace else None,
-                          "title": w["title"] if w else "Run", "category": w["category"] if w else "easy",
+                          "title": nice_title(w["title"]) if w else "Run", "category": w["category"] if w else "easy",
                           "workout_id": r.get("workout_id"), "hit": r.get("hit"), "rpe": r.get("rpe"),
                           "feel": r.get("feel"), "shoe": shoes.get(r.get("shoe_id"))})
     if plan.get("workouts") and state.get("plan"):
@@ -665,3 +694,341 @@ def log_run(state: dict, run: dict, today: date) -> dict:
     out = _log(state, run, today)
     out["state"] = assign_shoe_to_latest(out["state"])
     return out
+
+
+# ------------------------------------------------------------------ coach's take on a run
+
+def _secs(p: str | None) -> int | None:
+    if not p:
+        return None
+    m, s = p.split(":")
+    return int(m) * 60 + int(s)
+
+
+def _fmt_secs(s: float) -> str:
+    s = round(abs(s))
+    return f"{s // 60}:{s % 60:02d}" if s >= 60 else f"{s} sec"
+
+
+def run_insights(state: dict, run_id: int, today: date) -> dict:
+    """A short coaching read of one logged run: a headline, a few points and what's next.
+    Rule-based, from the run against its planned workout, the check-in and the week around it."""
+    p, plan = _require(state)
+    units = p["units"]
+    r = next((x for x in state["runs"] if x["id"] == run_id), None)
+    if r is None:
+        raise AppError("Run not found")
+    rv = _run_view(r, units)
+    w = next((x for x in plan["workouts"] if x["id"] == r.get("workout_id")), None)
+    wv = _workout_view(w, state, detail=True) if w else None
+    points: list[dict] = []
+    head, tone = "Nice work", "good"
+    cat = w["category"] if w else None
+    run_p, mins = _secs(rv["pace"]), r["duration_s"] / 60
+    rpe, feel = r.get("rpe"), r.get("feel")
+
+    def add(kind: str, text: str, t: str = "good"):
+        points.append({"kind": kind, "tone": t, "text": text})
+
+    # --- pace against the target
+    mp = (wv or {}).get("main_pace")
+    if w and mp and run_p:
+        fast, slow = _secs(mp["fast"]), _secs(mp["slow"])
+        if cat in ("easy", "recovery", "long"):
+            if run_p < fast - 10:
+                add("pace", f"{_fmt_secs(fast - run_p)}/{units} quicker than your easy range ({mp['fast']}–{mp['slow']}). "
+                            "Easy runs build your engine best when they really are easy; slowing down saves your legs for the workouts.", "warn")
+                head, tone = "Strong, but slow it down", "warn"
+            elif run_p > slow + 30:
+                add("pace", "Slower than your easy range. That's fine on easy days: heat, hills and tired legs all slow you down.")
+                head = "Easy miles banked"
+            else:
+                add("pace", f"Right in your easy range ({mp['fast']}–{mp['slow']}). This is exactly how easy runs should feel.")
+                head = "Textbook easy run" if cat != "long" else "Long run in the bank"
+        elif cat == "quality":
+            if r.get("hit"):
+                add("pace", "On target for this workout. Sessions like this are what make race day feel easier.")
+                head = "Workout nailed"
+            else:
+                add("pace", f"Off target this time (the hard parts aim for {mp['fast']}–{mp['slow']}). One session doesn't change much; "
+                            "if it keeps happening, Pace eases your paces for you.", "warn")
+                head, tone = "Tough one, still counts", "warn"
+
+    # --- distance against the plan
+    if w and wv and wv["distance"]:
+        ratio = rv["distance"] / wv["distance"]
+        if ratio < 0.8:
+            add("distance", f"About {round(ratio * 100)}% of the planned {wv['distance']:g} {units}. Fine if you felt off; "
+                            "don't add the missing miles to another day.", "warn")
+            if tone == "good":
+                head = "Every mile counts"
+        elif ratio > 1.15:
+            add("distance", f"{round((ratio - 1) * 100)}% longer than planned. Extra miles are best kept easy, and not made a habit; "
+                            "the plan builds slowly on purpose.", "warn")
+
+    # --- effort and feel
+    if rpe:
+        if cat in ("easy", "recovery") and rpe >= 7:
+            add("effort", f"Effort {rpe} on an easy day is high. Heat, poor sleep or built-up fatigue can do it; keep the next day gentle.", "warn")
+        elif cat == "quality" and rpe <= 4 and r.get("hit"):
+            add("effort", f"Effort only {rpe} on a workout. If that keeps happening, your paces are ready to move up.")
+        elif cat == "quality" and rpe >= 9:
+            add("effort", f"Effort {rpe} is close to all-out. Workouts should be hard but controlled, about a 7 or 8.", "warn")
+        elif cat == "long" and rpe <= 5:
+            add("effort", "Comfortable effort on the long run. That's the goal: time on your feet without digging a hole.")
+    if feel == "pain":
+        add("feel", "You logged pain. Rest or cross-train until it's gone. If it lasts more than a few days or changes how you run, "
+                    "get it checked by a professional.", "bad")
+        head, tone = "Listen to your body", "bad"
+    elif feel == "rough":
+        add("feel", "Rough days happen. Prioritise sleep, food and water today; one rough run says little about your fitness.")
+
+    # --- long runs: fuelling
+    if mins >= 75:
+        add("fuel", "Over 75 minutes: practise fuelling on runs this long, about a gel or sports drink every 30–45 minutes, "
+                    "so race day holds no surprises.")
+
+    # --- unplanned runs
+    if not w:
+        planned_today = any(x["date"] == r["date"] and x["category"] != "race" for x in plan["workouts"])
+        if planned_today:
+            add("extra", "An extra run on a workout day. Keep extras easy so they don't take away from your key sessions.")
+            head = "Bonus miles"
+        else:
+            add("extra", "A run on a rest day. An easy shake-out is fine, but rest days are when your body absorbs the training, "
+                         "so try not to skip them often.")
+            head = "Bonus miles"
+        if run_p:
+            easy = goal_paces(plan["vdot"], plan["goal"])["E"]
+            fast_s = pace_to_display(easy.fast, units)
+            if run_p < fast_s - 10:
+                add("pace", f"Quicker than your easy pace ({format_pace(fast_s)}). Extra runs should be gentle.", "warn")
+
+    # --- the week so far
+    wk = _week_of(state, _d(r["date"]))
+    week = None
+    if wk:
+        paces = _paces(state)
+        ws = [x for x in plan["workouts"] if x["week"] == wk["index"] and x["category"] != "race"]
+        planned = sum(_km(x, paces) for x in ws)
+        done = _week_done(state, wk)[0]
+        week = {"index": wk["index"], "done": _dist(done, units), "planned": _dist(planned, units)}
+
+    # --- what's next
+    # for an older run, "next" means next from today, not from the day of the run
+    recent = (today - _d(r["date"])).days <= 1
+    after = r["date"] if recent else (today - timedelta(days=1)).isoformat()
+    nxt = sorted([x for x in plan["workouts"] if x["date"] > after and x["status"] == "planned"], key=lambda x: x["date"])
+    nxt_view, nxt_tip = None, None
+    if nxt:
+        n = nxt[0]
+        gap = (_d(n["date"]) - _d(r["date"])).days if recent else None
+        if not recent:
+            nxt_tip = "That's today's run." if n["date"] == today.isoformat() else None
+        nxt_view = {"id": n["id"], "date": n["date"], "title": nice_title(n["title"]), "category": n["category"],
+                    "distance": _workout_view(n, state)["distance"]}
+        if gap is None:
+            pass
+        elif gap > 1:
+            nxt_tip = "Rest day next. Enjoy it: recovery is part of the plan."
+        elif n["category"] in HARD:
+            nxt_tip = "A workout is next. Easy evening, good sleep, and arrive fresh."
+        elif n["category"] == "long":
+            nxt_tip = "Long run next. Eat well tonight and get to bed early."
+        else:
+            nxt_tip = "Easy run next. Keep it truly easy."
+
+    return {"headline": head, "tone": tone, "points": points[:4], "week": week, "next": nxt_view, "next_tip": nxt_tip,
+            "next_label": "Next" if recent else "Coming up",
+            "units": units}
+
+
+# ------------------------------------------------------------------ editing a logged run
+
+def edit_run(state: dict, run_id: int, run: dict, today: date) -> dict:
+    """Change a logged run's date, distance, time or heart rate. It's re-matched to the plan as if
+    logged fresh, keeping its check-in and shoe. Returns the new state and the run's new id."""
+    from .app import delete_run as _delete
+    old = next((x for x in state["runs"] if x["id"] == run_id), None)
+    if old is None:
+        raise AppError("Run not found")
+    keep = {"rpe": old.get("rpe"), "feel": old.get("feel"), "source": old.get("source") or "manual"}
+    st = _delete(state, run_id)
+    out = log_run(st, {**keep, **{k: v for k, v in run.items() if v is not None}}, today)
+    st = out["state"]
+    new = st["runs"][-1]
+    if old.get("shoe_id") is not None:
+        new["shoe_id"] = old["shoe_id"]
+    return {"state": st, "run_id": new["id"], "matched": out.get("matched"), "message": out.get("message")}
+
+
+# ------------------------------------------------------------------ coach's briefing for a scheduled workout
+
+_BRIEF = {
+    "easy": ("Easy does it", "Conversational pace. If you can't talk in full sentences, slow down."),
+    "recovery": ("Shake it out", "Slower than feels necessary. This run is about recovery, not fitness."),
+    "long": ("Time on your feet", "Start slower than feels right and stay relaxed. Finishing strong beats starting fast."),
+    "long_mp": ("Steady finish", "Keep the early miles easy, then settle into steady race effort when the plan says."),
+    "progression": ("Finish strong", "Hold back early. The last third is where the work is, so save something for it."),
+    "tempo": ("Comfortably hard", "You can say a few words, not hold a conversation. Even pacing beats a fast start."),
+    "cruise_intervals": ("Smooth and steady", "Threshold effort in chunks. Same pace every rep, short easy jogs between."),
+    "vo2_intervals": ("Hard, controlled repeats", "Run each rep at the same pace. The last should be as fast as the first, just harder."),
+    "reps": ("Quick feet", "Fast but relaxed: tall posture, quick turnover. Take the full recoveries."),
+    "hills": ("Power up", "Drive your arms, short quick steps, and run by effort, not pace. Jog down easy."),
+    "race_pace": ("Race rehearsal", "Lock in race pace exactly. Practise the shoes and breakfast you'll race in."),
+    "time_trial": ("Fitness check", "Warm up well, start controlled, and empty the tank in the last third."),
+    "race": ("Race day", "Start at goal pace, not faster. Be patient for the first half, then race the second."),
+}
+
+
+def workout_briefing(state: dict, workout_id: int, today: date) -> dict:
+    """A coach's briefing for a scheduled workout: what it's for, how to run it, and suggestions
+    based on the runs and days around it. Rule-based."""
+    p, plan = _require(state)
+    units = p["units"]
+    w = _workout(state, workout_id)
+    wv = _workout_view(w, state, detail=True)
+    tid, cat = w["template_id"], w["category"]
+    head, focus = _BRIEF.get(tid, ("Run it your way", "Stay relaxed and run by feel."))
+    points: list[dict] = []
+    adjust = None
+    d = _d(w["date"])
+
+    def add(kind: str, text: str, tone: str = "good"):
+        points.append({"kind": kind, "tone": tone, "text": text})
+
+    # --- how you've been feeling
+    recent = [r for r in sorted(state["runs"], key=lambda r: r["date"], reverse=True)
+              if (d - _d(r["date"])).days in range(0, 8)][:3]
+    if any(r.get("feel") == "pain" and (d - _d(r["date"])).days <= 3 for r in recent):
+        add("feel", "You logged pain recently. If it's still there, ease off instead of running through it.", "bad")
+        adjust = {"action": "ease", "text": "Ease off for a few days"}
+    else:
+        rpes = [r["rpe"] for r in recent[:2] if r.get("rpe")]
+        rough = sum(1 for r in recent[:2] if r.get("feel") == "rough")
+        if (len(rpes) == 2 and sum(rpes) / 2 >= 7) or rough >= 2:
+            add("effort", "Your last runs felt hard. If you're still tired, take the shorter version or swap to an easy run. "
+                          "That's smart training, not skipping.", "warn")
+            if cat in ("quality", "long"):
+                adjust = {"action": "swap", "text": "See easier options"}
+
+    # --- the days around it
+    def on(day: date):
+        return next((x for x in plan["workouts"] if x["date"] == day.isoformat()), None)
+    prev, nxt = on(d - timedelta(days=1)), on(d + timedelta(days=1))
+    if cat in ("easy", "recovery"):
+        if prev and prev["category"] in HARD:
+            add("context", f"Yesterday was {nice_title(prev['title']).lower()}. Keeping today gentle is how that work turns into fitness.")
+        if nxt and nxt["category"] in HARD:
+            add("context", f"{nice_title(nxt['title'])} tomorrow. Keep this one easy so you arrive fresh.")
+    elif cat in ("quality", "long") and prev and prev["category"] in HARD:
+        add("context", "Back-to-back hard days. Run this one by feel and don't chase the numbers.", "warn")
+
+    # --- missed runs this week
+    wk = _week_of(state, d)
+    if wk:
+        missed = [x for x in plan["workouts"] if x["week"] == wk["index"] and x["status"] in ("missed", "skipped") and x["date"] < w["date"]]
+        if missed:
+            add("context", "Missed a run earlier this week? Don't add extra to make up for it; just run this as planned.")
+
+    # --- workout-specific
+    if cat == "quality" and tid not in ("time_trial",):
+        add("warmup", "Warm up with 10–15 minutes easy and a few strides; cool down easy after.")
+        earlier = [x for x in plan["workouts"] if x["template_id"] == tid and x["date"] < w["date"]]
+        if not earlier:
+            kind = {"hills": "hill", "vo2_intervals": "interval", "cruise_intervals": "threshold", "tempo": "tempo",
+                    "progression": "progression", "reps": "speed", "race_pace": "race-pace"}.get(tid, "workout")
+            add("first", f"Your first {kind} session of the plan. Aim to finish feeling you could have done a bit more.")
+        last_q = next((r for r in sorted(state["runs"], key=lambda r: r["date"], reverse=True)
+                       if r.get("hit") is False and r["date"] < w["date"]), None)
+        if last_q:
+            add("pace", "Your last workout was off target. Focus on even effort this time rather than chasing the pace.")
+    if cat == "long":
+        longs = [steps_totals(x["steps"], _paces(state)).distance_km for x in plan["workouts"]
+                 if x["category"] == "long" and x["date"] < w["date"]]
+        this_km = steps_totals(w["steps"], _paces(state)).distance_km
+        if longs and this_km > max(longs) + 0.3:
+            add("milestone", "Your longest run of the plan so far. Take it steady; this is a big one.")
+        if wv["seconds"] >= 75 * 60:
+            add("fuel", "Over 75 minutes: take water, and a gel or sports drink every 30–45 minutes.")
+    if cat == "race":
+        add("fuel", "Eat a familiar breakfast 2–3 hours before, and nothing new on race day.")
+
+    # --- what to wear
+    sid = pick_shoe(state, cat)
+    shoe = next((s for s in state.get("shoes", []) if s["id"] == sid), None)
+    if shoe:
+        add("shoe", f"Shoes: your {shoe['name']}.")
+
+    return {"headline": head, "focus": focus, "points": points[:5], "adjust": adjust, "units": units}
+
+
+# ------------------------------------------------------------------ points and levels
+
+LEVELS = [  # (name, points needed, colour)
+    ("Starter", 0, "#FFD60A"), ("Mover", 300, "#FF9F1C"), ("Runner", 1000, "#3DDC84"), ("Strider", 2500, "#2F8CFF"),
+    ("Pacer", 5000, "#A37BFF"), ("Racer", 9000, "#FF4D6A"), ("Elite", 15000, "#E8E8E8"), ("Legend", 25000, "#FF5A1F"),
+]
+POINTS = {"per_mile": 10, "completed": 20, "partial": 10, "on_target": 25, "long": 20, "checkin": 5,
+          "perfect_week": 100, "race": 200}
+
+
+def _run_points(state: dict, r: dict, workouts: dict) -> dict:
+    miles = r["distance_km"] * 0.621371
+    items = [{"label": f"{miles:.1f} mi run", "pts": round(miles * POINTS["per_mile"])}]
+    w = workouts.get(r.get("workout_id"))
+    if w:
+        if w["status"] == "completed":
+            items.append({"label": "Planned run done", "pts": POINTS["completed"]})
+        elif w["status"] == "partial":
+            items.append({"label": "Planned run, partly done", "pts": POINTS["partial"]})
+        if w["category"] == "quality" and r.get("hit"):
+            items.append({"label": "Workout on target", "pts": POINTS["on_target"]})
+        if w["category"] == "long" and w["status"] == "completed":
+            items.append({"label": "Long run finished", "pts": POINTS["long"]})
+    if r.get("rpe"):
+        items.append({"label": "Checked in", "pts": POINTS["checkin"]})
+    return {"run_id": r["id"], "date": r["date"], "points": sum(i["pts"] for i in items), "items": items}
+
+
+def _level(total: int) -> dict:
+    idx = max(i for i, (_, need, _) in enumerate(LEVELS) if total >= need)
+    name, need, colour = LEVELS[idx]
+    nxt = LEVELS[idx + 1] if idx + 1 < len(LEVELS) else None
+    return {"index": idx + 1, "name": name, "colour": colour, "from": need,
+            "next": {"index": idx + 2, "name": nxt[0], "at": nxt[1], "colour": nxt[2]} if nxt else None,
+            "progress": 1.0 if not nxt else round((total - need) / (nxt[1] - need), 3)}
+
+
+def points_view(state: dict, today: date) -> dict:
+    """Points earned so far, the level they put you on, and where each point came from.
+    Worked out from the runs every time, so edits and deletes stay consistent."""
+    plan = state.get("plan") or {"workouts": [], "weeks": []}
+    workouts = {w["id"]: w for w in plan.get("workouts", [])}
+    runs = [_run_points(state, r, workouts) for r in sorted(state.get("runs", []), key=lambda r: (r["date"], r["id"]))]
+    bonuses = []
+    # a perfect week: every planned run (not the race) done or partly done, once the week has finished or is complete
+    streak = best = 0
+    for wk in plan.get("weeks", []):
+        ws = [w for w in plan["workouts"] if w["week"] == wk["index"] and w["category"] != "race"]
+        end = _d(wk["start"]) + timedelta(days=6)
+        if not ws:
+            continue
+        perfect = all(w["status"] in ("completed", "partial") for w in ws)
+        if perfect:
+            bonuses.append({"date": min(end, today).isoformat(), "label": f"Perfect week {wk['index']}", "pts": POINTS["perfect_week"]})
+            streak += 1
+            best = max(best, streak)
+        elif end < today:
+            streak = 0
+    for race in state.get("races", []):
+        bonuses.append({"date": race.get("date", today.isoformat()), "label": "Race result", "pts": POINTS["race"]})
+    total = sum(r["points"] for r in runs) + sum(b["pts"] for b in bonuses)
+    week_start = (today - timedelta(days=today.weekday())).isoformat()
+    this_week = sum(r["points"] for r in runs if r["date"] >= week_start) + sum(b["pts"] for b in bonuses if b["date"] >= week_start)
+    history = sorted([{"date": r["date"], "label": "Run", "pts": r["points"], "run_id": r["run_id"]} for r in runs]
+                     + [{**b, "run_id": None} for b in bonuses], key=lambda x: x["date"], reverse=True)
+    return {"total": total, "level": _level(total), "this_week": this_week, "streak": streak, "best_streak": best,
+            "runs": {str(r["run_id"]): r for r in runs}, "history": history[:30],
+            "levels": [{"index": i + 1, "name": n, "at": need, "colour": c} for i, (n, need, c) in enumerate(LEVELS)],
+            "rules": POINTS}

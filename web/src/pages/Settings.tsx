@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { api, type Profile, type Units } from "../api";
 import { Button, Card, DayPicker, ErrorBox, Field, inputCls, LinkRow, Note, Screen, Segmented, Sheet, Spinner } from "../components/ui";
-import { DAYS_LONG, GOAL_LABEL, ZONE_STYLE } from "../format";
-import { getName, getTheme, setName, setTheme, type Theme } from "../prefs";
+import { DAYS_LONG, GOAL_LABEL, plural, ZONE_STYLE } from "../format";
+import { getName, getTheme, lastBackup, markBackedUp, setName, setTheme, setTourPending, type Theme } from "../prefs";
 import { navigate } from "../router";
-import { downloadBackup, lastSaved } from "../storage";
+import { downloadBackup } from "../storage";
 import { useAsync } from "../useAsync";
 
 export function Settings() {
@@ -25,12 +25,12 @@ export function Settings() {
       <Card className="!py-1">
         <LinkRow to="/goal" right={`${GOAL_LABEL[p.goal]}${p.race_date ? "" : ""}`}>Goal</LinkRow>
         <button onClick={() => setSchedOpen(true)} className="w-full flex items-center justify-between min-h-12 text-[15px] border-b border-line">
-          <span>Schedule</span><span className="text-muted">{p.runs_per_week} runs · long {DAYS_LONG[p.long_run_day].slice(0, 3)} ›</span>
+          <span>Schedule</span><span className="text-muted">{plural(p.runs_per_week, "run")} · long {DAYS_LONG[p.long_run_day].slice(0, 3)} ›</span>
         </button>
         <button onClick={() => setSchedOpen(true)} className="w-full flex items-center justify-between min-h-12 text-[15px] border-b border-line">
           <span>Rest days</span><span className="text-muted">{rest} ›</span>
         </button>
-        <LinkRow to="/race/result" right={plan.data ? `VDOT ${plan.data.vdot}` : undefined}>Enter a race result</LinkRow>
+        <LinkRow to="/race/result" right={plan.data ? `Fitness ${plan.data.vdot}` : undefined}>Enter a race result</LinkRow>
         <LinkRow to="/shoes" right={worn ? <span className="text-thr-text">{worn} need replacing</span> : `${shoes.data?.length ?? 0} pairs`}>Shoes</LinkRow>
       </Card>
 
@@ -64,6 +64,7 @@ export function Settings() {
 
       <Card className="!py-1">
         <button onClick={() => setBackupOpen(true)} className="w-full flex items-center justify-between min-h-12 text-[15px] border-b border-line"><span>Backup and restore</span><span className="text-muted">›</span></button>
+        <button onClick={() => { setTourPending(true); navigate("/"); }} className="w-full flex items-center justify-between min-h-12 text-[15px] border-b border-line"><span>Take the tour</span><span className="text-muted">›</span></button>
         <LinkRow to="/install">Add Pace to your Home Screen</LinkRow>
       </Card>
 
@@ -103,7 +104,7 @@ function ScheduleSheet({ open, profile, onClose }: { open: boolean; profile: Pro
         <Field group label="Long run day"><DayPicker value={[longDay]} tone="long" onToggle={(d) => { setLongDay(d); if (!days.includes(d)) setDays([...days, d].sort()); }} /></Field>
         <Note tone="thr">Saving rebuilds upcoming workouts from next Monday.</Note>
         {error && <p className="text-sm text-bad-text">{error}</p>}
-        <Button className="w-full" disabled={busy || days.length < runs} onClick={save}>Save and rebuild plan</Button>
+        <Button className="w-full" loading={busy} disabled={busy || days.length < runs} onClick={save}>Save and rebuild plan</Button>
       </div>
     </Sheet>
   );
@@ -113,7 +114,6 @@ function BackupSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
   const [msg, setMsg] = useState<string | null>(null);
   const [paste, setPaste] = useState("");
   const [reset, setReset] = useState(false);
-  const saved = lastSaved();
   const restore = async (text: string) => {
     try { await api.importBackup(JSON.parse(text)); setMsg("Restored."); }
     catch (e) { setMsg(`Couldn't restore: ${(e as Error).message}`); }
@@ -121,11 +121,11 @@ function BackupSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
   return (
     <Sheet open={open} onClose={onClose} title="Backup">
       <div className="space-y-4">
-        <p className="text-sm text-muted">Everything lives on this phone{saved ? `; last saved ${new Date(saved).toLocaleString()}` : ""}. Keep a backup before deleting the app or switching phones.</p>
+        <p className="text-sm text-muted">Everything lives on this phone. Last backup: <b className="text-ink">{lastBackup() ? new Date(lastBackup()!).toLocaleDateString() : "never"}</b>. Keep a backup before deleting the app or switching phones.</p>
         <div className="grid grid-cols-2 gap-2">
-          <Button kind="secondary" onClick={() => { try { downloadBackup(api.exportState()); } catch { setMsg("Downloads are blocked here: use Copy."); } }}>Save file</Button>
+          <Button kind="secondary" onClick={() => { try { downloadBackup(api.exportState()); markBackedUp(); setMsg("Backup saved."); } catch { setMsg("Downloads are blocked here: use Copy."); } }}>Save file</Button>
           <Button kind="secondary" onClick={async () => {
-            try { await navigator.clipboard.writeText(JSON.stringify(api.exportState())); setMsg("Backup copied. Paste it into Notes or a file."); }
+            try { await navigator.clipboard.writeText(JSON.stringify(api.exportState())); markBackedUp(); setMsg("Backup copied. Paste it into Notes or a file."); }
             catch { setMsg("Couldn't copy here."); }
           }}>Copy</Button>
         </div>

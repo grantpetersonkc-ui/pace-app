@@ -25,7 +25,7 @@ export function Shape({ steps, minutes, onAccent = false, label }: { steps: Step
   const anyHard = ss.some((x) => x.hard);
   return (
     <figure className="m-0" role="img" aria-label={label}>
-      <div className="flex items-end gap-[3px] h-10" aria-hidden="true">
+      <div className="flex items-end gap-[3px] h-10 shape-draw" aria-hidden="true">
         {ss.map((x, i) => (
           <div key={i} style={{ flexGrow: x.s, flexBasis: 0, height: x.hard ? "100%" : anyHard ? "36%" : "60%" }}
             className={`rounded-[3px] min-w-[3px] ${x.hard ? hardCls : easyCls}`} />

@@ -222,3 +222,153 @@ def test_start_today_makes_a_short_first_week():
     # on a Monday it's the same as the default
     mon = date(2026, 12, 21)
     assert App.onboard(None, {**body, "start_today": True}, mon)["plan"]["start"] == "2026-12-21"
+
+
+def _started_midweek():
+    from datetime import date
+    from engine import app as App
+    body = {"units": "mi", "goal": "half", "race_date": "2027-03-28", "weekly": 16, "longest_run": 7,
+            "runs_per_week": 4, "long_run_day": 5, "rest_days": [1, 4, 6], "experience": "intermediate",
+            "fitness": {"distance": "5k", "time": "27:30", "is_estimate": False}, "start_today": True}
+    return App.onboard(None, body, date(2026, 12, 18))
+
+
+def test_short_first_week_is_not_a_huge_jump():
+    from datetime import date
+    from engine import features as F
+    s = _started_midweek()
+    load = F.load_view(s, date(2026, 12, 23))           # week 2
+    assert load["zone"] != "high"
+    recap = F.week_recap(s, 1, date(2026, 12, 23))
+    assert recap["short"] and recap["next"]["change_pct"] is None and recap["next"]["after_short_week"]
+
+
+def test_every_missed_run_is_surfaced():
+    from datetime import date
+    from engine import app as App, features as F
+    s = _started_midweek()
+    s = App.mark_missed(s, date(2026, 12, 26))           # Mon/Wed/Thu of week 2 go unrun
+    m = F.missed_view(s, date(2026, 12, 26))
+    assert m["count"] >= 2
+    assert m["workout"]["category"] == "quality"        # the workout leads, not just the latest
+    assert len(m["others"]) == m["count"] - 1
+    assert m["week_without"] < m["week_planned"]
+
+
+def test_goal_preview_with_no_changes():
+    from datetime import date
+    from engine import features as F
+    s = _started_midweek()
+    pv = F.goal_preview(s, {"goal": "half", "race_date": "2027-03-28"}, date(2026, 12, 23))
+    assert pv["unchanged"] and "Nothing to change" in pv["notes"][0]["text"]
+    pv2 = F.goal_preview(s, {"goal": "10k", "race_date": "2027-03-28"}, date(2026, 12, 23))
+    assert not pv2["unchanged"]
+
+
+def test_run_insights_reads_the_run():
+    from datetime import date
+    from engine import features as F
+    s = _started_midweek()
+    # Saturday's long run: 5 mi, far quicker than easy pace, with pain logged
+    s = F.log_run(s, {"date": "2026-12-19", "distance": 5, "duration": "45:00", "rpe": 6, "feel": "pain"}, date(2026, 12, 19))["state"]
+    r = s["runs"][-1]
+    ins = F.run_insights(s, r["id"], date(2026, 12, 19))
+    kinds = {p["kind"] for p in ins["points"]}
+    assert ins["headline"] == "Listen to your body" and ins["tone"] == "bad"
+    assert {"pace", "feel"} <= kinds
+    assert ins["next"] and ins["next_tip"] and ins["week"]["done"] == 5
+    # an easy run in range reads as textbook
+    s = F.log_run(s, {"date": "2026-12-21", "distance": 4.5, "duration": "52:00", "rpe": 3}, date(2026, 12, 21))["state"]
+    ins2 = F.run_insights(s, s["runs"][-1]["id"], date(2026, 12, 21))
+    assert ins2["headline"] == "Textbook easy run" and ins2["tone"] == "good"
+    # a rest-day run is a bonus
+    s = F.log_run(s, {"date": "2026-12-22", "distance": 2, "duration": "24:00"}, date(2026, 12, 22))["state"]
+    assert F.run_insights(s, s["runs"][-1]["id"], date(2026, 12, 22))["headline"] == "Bonus miles"
+
+
+def test_edit_run_rematches_and_keeps_the_check_in():
+    from datetime import date
+    from engine import features as F
+    s = _started_midweek()
+    s = F.log_run(s, {"date": "2026-12-19", "distance": 3, "duration": "35:00", "rpe": 4, "feel": "great"}, date(2026, 12, 19))["state"]
+    rid = s["runs"][-1]["id"]
+    out = F.edit_run(s, rid, {"date": "2026-12-19", "distance": 5, "duration": "57:00"}, date(2026, 12, 19))
+    s2 = out["state"]
+    new = next(r for r in s2["runs"] if r["id"] == out["run_id"])
+    assert new["distance_km"] > 7.9 and new["rpe"] == 4 and new["feel"] == "great"
+    assert len(s2["runs"]) == 1
+    long_run = next(w for w in s2["plan"]["workouts"] if w["date"] == "2026-12-19")
+    assert long_run["status"] == "completed"
+
+
+def test_coach_next_is_from_today_for_old_runs():
+    from datetime import date
+    from engine import features as F
+    s = _started_midweek()
+    s = F.log_run(s, {"date": "2026-12-19", "distance": 5, "duration": "57:00"}, date(2026, 12, 19))["state"]
+    ins = F.run_insights(s, s["runs"][-1]["id"], date(2026, 12, 26))
+    assert ins["next"]["date"] >= "2026-12-26" and ins["next_label"] == "Coming up"
+
+
+def test_workouts_say_why_they_matter():
+    from datetime import date
+    from engine import app as App
+    s = _started_midweek()
+    v = App._workout_view(s["plan"]["workouts"][0], s, detail=True)
+    assert v["why"]
+
+
+def test_workout_briefing_reads_the_context():
+    from datetime import date
+    from engine import features as F
+    s = _started_midweek()
+    ws = s["plan"]["workouts"]
+    hills = next(w for w in ws if w["template_id"] == "hills")
+    b = F.workout_briefing(s, hills["id"], date(2026, 12, 18))
+    assert b["headline"] == "Power up" and b["focus"]
+    assert any(p["kind"] == "warmup" for p in b["points"]) and any(p["kind"] == "first" for p in b["points"])
+    # two hard check-ins before a workout suggest easier options
+    q = next(w for w in ws if w["category"] == "quality" and w["date"] > "2026-12-25")
+    day = date.fromisoformat(q["date"])
+    from datetime import timedelta
+    for k in (1, 2):
+        s = F.log_run(s, {"date": (day - timedelta(days=k)).isoformat(), "distance": 3, "duration": "33:00", "rpe": 8, "feel": "rough"}, day)["state"]
+    b2 = F.workout_briefing(s, q["id"], day)
+    assert b2["adjust"] and b2["adjust"]["action"] == "swap"
+    # pain recently means ease off
+    s = F.log_run(s, {"date": (day - timedelta(days=1)).isoformat(), "distance": 2, "duration": "25:00", "rpe": 5, "feel": "pain"}, day)["state"]
+    assert F.workout_briefing(s, q["id"], day)["adjust"]["action"] == "ease"
+
+
+def test_runs_on_the_day_count_short_or_long():
+    from datetime import date
+    from engine import features as F
+    s = _started_midweek()
+    sat = next(w for w in s["plan"]["workouts"] if w["date"] == "2026-12-19")   # 5 mi long run
+    s1 = F.log_run(s, {"date": "2026-12-19", "distance": 3, "duration": "35:00"}, date(2026, 12, 19))["state"]
+    assert next(w for w in s1["plan"]["workouts"] if w["id"] == sat["id"])["status"] == "partial"
+    s2 = F.log_run(s, {"date": "2026-12-19", "distance": 8, "duration": "1:30:00"}, date(2026, 12, 19))["state"]
+    assert next(w for w in s2["plan"]["workouts"] if w["id"] == sat["id"])["status"] == "completed"
+    s3 = F.log_run(s, {"date": "2026-12-19", "distance": 1, "duration": "11:00"}, date(2026, 12, 19))["state"]
+    assert next(w for w in s3["plan"]["workouts"] if w["id"] == sat["id"])["status"] == "planned"
+
+
+def test_points_and_levels():
+    from datetime import date
+    from engine import features as F
+    s = _started_midweek()
+    assert F.points_view(s, date(2026, 12, 18))["total"] == 0
+    s = F.log_run(s, {"date": "2026-12-19", "distance": 5, "duration": "57:00", "rpe": 4, "feel": "great"}, date(2026, 12, 19))["state"]
+    pv = F.points_view(s, date(2026, 12, 19))
+    r = pv["runs"][str(s["runs"][-1]["id"])]
+    labels = {i["label"] for i in r["items"]}
+    assert {"Planned run done", "Long run finished", "Checked in"} <= labels
+    # week 1 (just the long run) is now perfect
+    assert any(b["label"].startswith("Perfect week") for b in pv["history"])
+    assert pv["total"] == r["points"] + 100 and pv["streak"] == 1
+    assert pv["level"]["name"] == "Starter" and pv["level"]["next"]["name"] == "Mover"
+    # deleting the run takes its points away again
+    from engine import app as App
+    assert F.points_view(App.delete_run(s, s["runs"][-1]["id"]), date(2026, 12, 19))["total"] == 0
+    # levels climb with points
+    assert F._level(1000)["name"] == "Runner" and F._level(99999)["next"] is None

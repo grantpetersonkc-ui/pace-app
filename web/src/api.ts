@@ -23,6 +23,7 @@ export type StepOrRepeat = StepView | RepeatView;
 export const isRepeat = (s: StepOrRepeat): s is RepeatView => "repeat" in s;
 
 export interface Workout {
+  why?: string | null;
   id: number;
   date: string;
   category: Category;
@@ -143,17 +144,36 @@ export interface ScreenshotFields {
 export interface SwapOption { id: string; title: string; sub: string; distance: number }
 export interface EaseRow { date: string; was: string; now: string }
 export interface EaseResult { changes: EaseRow[]; back: string }
+export interface LevelInfo { index: number; name: string; colour: string; from: number; progress: number; next: { index: number; name: string; at: number; colour: string } | null }
+export interface RunPoints { run_id: number; date: string; points: number; items: { label: string; pts: number }[] }
+export interface PointsView {
+  total: number; level: LevelInfo; this_week: number; streak: number; best_streak: number;
+  runs: Record<string, RunPoints>; history: { date: string; label: string; pts: number; run_id: number | null }[];
+  levels: { index: number; name: string; at: number; colour: string }[]; rules: Record<string, number>;
+}
+export interface Briefing {
+  headline: string; focus: string;
+  points: { kind: string; tone: "good" | "warn" | "bad"; text: string }[];
+  adjust: { action: "swap" | "ease"; text: string } | null; units: Units;
+}
+export interface RunInsights {
+  headline: string; tone: "good" | "warn" | "bad";
+  points: { kind: string; tone: "good" | "warn" | "bad"; text: string }[];
+  week: { index: number; done: number; planned: number } | null;
+  next: { id: number; date: string; title: string; category: Category; distance: number } | null;
+  next_tip: string | null; next_label?: string; units: Units;
+}
 export interface MissedView {
-  workout: Workout; week_planned: number; week_without: number; can_run_today: boolean;
+  workout: Workout; others: Workout[]; count: number; week_planned: number; week_without: number; can_run_today: boolean;
   repeat_warning: string | null; week: number | null;
 }
 export interface Recap {
   index: number; start: string; phase: string; planned: number; done: number; runs: number; workouts: number;
-  completed: number; time: string; avg_rpe: number | null; units: Units;
+  completed: number; time: string; avg_rpe: number | null; units: Units; short?: boolean; first_day?: string; end?: string;
   highlights: { kind: "hit" | "long" | "pace"; text: string }[];
-  next: { index: number; distance: number; phase: string; change_pct: number | null; key: string[]; is_cutback: boolean } | null;
+  next: { index: number; distance: number; phase: string; change_pct: number | null; after_short_week?: boolean; key: string[]; is_cutback: boolean } | null;
 }
-export interface SeriesWeek { index: number; start: string; phase: string; is_cutback: boolean; planned: number; done: number | null; current: boolean }
+export interface SeriesWeek { index: number; start: string; phase: string; is_cutback: boolean; planned: number; done: number | null; current: boolean; short?: boolean }
 export interface LoadView {
   ratio: number | null; zone: "low" | "safe" | "high" | null; this_week: number; average: number | null;
   series: SeriesWeek[]; checks: { ok: boolean; text: string }[]; units: Units;
@@ -170,6 +190,7 @@ export interface RacePlan {
 export interface RaceRecord { before: number; after: number; goal_diff: string | null; beat_goal: boolean | null }
 export interface GoalPreview {
   weeks_now: number; weeks_new: number | null; vdot: number; needed_vdot: number | null; notes: { ok: boolean; text: string }[];
+  unchanged?: boolean;
 }
 export interface Shoe {
   id: number; name: string; distance: number; limit: number; fraction: number; status: "good" | "replace";
@@ -244,6 +265,9 @@ export const api = {
   predictions: () => view<Prediction[]>("predictions"),
   changes: () => view<Change[]>("changes_view"),
   runs: () => view<Run[]>("runs_view"),
+  points: () => view<PointsView>("points_view", { today: today() }),
+  briefing: (workoutId: number) => view<Briefing>("workout_briefing", { workout_id: workoutId, today: today() }),
+  insights: (runId: number) => view<RunInsights>("run_insights", { run_id: runId, today: today() }),
   logRun: (run: RunInput) => mutate<LogResult>("log_run", { run, today: today() }, true),
   swapOptions: (id: number) => view<SwapOption[]>("swap_options", { workout_id: id }),
   swap: (id: number, option: string) => mutate<{ message: string }>("swap_workout", { workout_id: id, option, today: today() }, true),
@@ -270,6 +294,7 @@ export const api = {
   checkin: (run_id: number, rpe: number, feel: Feel) =>
     mutate<{ decision: Decision | null }>("checkin", { run_id, rpe, feel, today: today() }, true),
   deleteRun: (run_id: number) => mutate("delete_run", { run_id }),
+  editRun: (run_id: number, run: Partial<RunInput>) => mutate<{ run_id: number; message: string | null }>("edit_run", { run_id, run, today: today() }, true),
   parseScreenshot: (text: string, units: Units) =>
     callEngine<ScreenshotFields>("parse_screenshot", { text, today: today(), units }),
   /** Validate and upgrade a backup file, then replace all data with it. */
@@ -280,5 +305,5 @@ export const api = {
       window.dispatchEvent(new Event("pace:changed"));
     }),
   exportState: () => loadState(),
-  reset: () => serial(async () => { clearAsyncCache(); saveState(null); window.dispatchEvent(new Event("pace:changed")); }),
+  reset: () => serial(async () => { clearAsyncCache(); try { localStorage.removeItem("pace-welcome"); localStorage.removeItem("pace-level-seen"); } catch { /* ignore */ } saveState(null); window.dispatchEvent(new Event("pace:changed")); }),
 };

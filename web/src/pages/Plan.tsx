@@ -3,12 +3,11 @@ import type React from "react";
 import { api, type Workout } from "../api";
 import { MoveSheet } from "../components/MoveSheet";
 import { ErrorBox, Screen, Spinner } from "../components/ui";
-import { CATEGORY_STYLE, DAYS, GOAL_LABEL, parseDate, PHASE_LABEL, todayStr } from "../format";
+import { CATEGORY_STYLE, DAYS, GOAL_LABEL, parseDate, PHASE_LABEL, PHASE_STYLE, todayStr } from "../format";
 import { navigate } from "../router";
 import { toast } from "../toast";
 import { useAsync } from "../useAsync";
 
-const PHASE_BAR: Record<string, string> = { base: "bg-raised", build: "bg-accent/55", peak: "bg-thr/60", taper: "bg-easy/60", maintain: "bg-raised", reentry: "bg-easy/40" };
 
 type Drag = { id: number; title: string; from: string; startX: number; startY: number; dy: number; over: string | null; active: boolean; pointer: number; hold?: number };
 
@@ -22,7 +21,10 @@ export function Plan() {
     const i = ws.findIndex((w) => parseDate(w.start) <= parseDate(today) && parseDate(today) < new Date(parseDate(w.start).getTime() + 7 * 864e5));
     return i >= 0 ? i : 0;
   }, [plan.data, today]);
-  const [idx, setIdx] = useState<number | null>(null);
+  const [idx, setIdx] = useState<number | null>(() => {
+    // a week picked on the Full plan screen
+    try { const v = sessionStorage.getItem("pace-plan-week"); sessionStorage.removeItem("pace-plan-week"); return v ? Number(v) : null; } catch { return null; }
+  });
   const [drag, setDrag] = useState<Drag | null>(null);
   const [weekAnim, setWeekAnim] = useState("stagger");
   const dragRef = useRef<Drag | null>(null);
@@ -112,6 +114,7 @@ export function Plan() {
     const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
     return { d, iso, date, w: wk.workouts.find((x) => x.date === iso) };
   });
+  const preDays = days.filter((x) => !x.w && x.iso < planBegins);
   const phases = p.weeks.reduce<{ phase: string; n: number }[]>((acc, w) => {
     if (acc.length && acc[acc.length - 1].phase === w.phase) acc[acc.length - 1].n++;
     else acc.push({ phase: w.phase, n: 1 });
@@ -125,7 +128,7 @@ export function Plan() {
         <div className="grid gap-[3px] items-end h-12" style={{ gridTemplateColumns: `repeat(${p.weeks.length}, minmax(0, 1fr))` }}>
           {p.weeks.map((w, j) => (
             <button key={w.id} onClick={() => { setWeekAnim(j > i ? "wk-next" : j < i ? "wk-prev" : ""); setIdx(j); }} aria-label={`Week ${w.index}, ${w.distance} ${u}`}
-              className={`grow-y rounded-[3px] ${j === currentIdx ? "bg-accent" : PHASE_BAR[w.phase] ?? "bg-raised"} ${j === i ? "ring-2 ring-ink ring-offset-2 ring-offset-bg" : ""}`}
+              className={`grow-y rounded-[3px] ${PHASE_STYLE[w.phase]?.bar ?? "bg-easy"} ${j === i ? "ring-2 ring-ink ring-offset-2 ring-offset-bg" : ""} ${j !== currentIdx && j !== i ? "opacity-60" : ""}`}
               style={{ height: `${Math.max(14, (w.distance / max) * 100)}%` }} />
           ))}
         </div>
@@ -137,7 +140,7 @@ export function Plan() {
           ))}
         </div>
         <div className="grid gap-[3px] text-[11px] text-muted" style={{ gridTemplateColumns: `repeat(${p.weeks.length}, minmax(0, 1fr))` }}>
-          {phases.map((ph, j) => <span key={j} style={{ gridColumn: `span ${ph.n}` }} className="border-t-2 border-line pt-1 truncate">{PHASE_LABEL[ph.phase] ?? ph.phase}</span>)}
+          {phases.map((ph, j) => <span key={j} style={{ gridColumn: `span ${ph.n}` }} className={`border-t-2 pt-1 truncate ${PHASE_STYLE[ph.phase]?.text ?? ""}`} >{PHASE_LABEL[ph.phase] ?? ph.phase}</span>)}
         </div>
       </section>
 
@@ -152,7 +155,13 @@ export function Plan() {
 
       <p className="text-xs text-dim -mb-1">Hold a workout or drag ⋮⋮ to move it.</p>
       <ul key={wk.index} className={`space-y-2 ${weekAnim}`} aria-label="Workouts this week">
-        {days.map(({ d, iso, date, w }) => {
+        {preDays.length > 0 && (
+          <li className="flex items-center gap-3 px-3 py-1.5 text-dim">
+            <span className="w-10 text-center text-xs leading-tight">{DAYS[preDays[0].d]}{preDays.length > 1 ? `–${DAYS[preDays[preDays.length - 1].d]}` : ""}</span>
+            <span className="text-sm">Before your plan started</span>
+          </li>
+        )}
+        {days.filter((x) => !preDays.includes(x)).map(({ d, iso, date, w }) => {
           const draggable = !!w && w.status === "planned" && w.category !== "race" && iso >= today;
           const isDragged = drag?.id === w?.id && drag?.active;
           const target = drag?.active && drag.over === iso && drag.over !== drag.from;
@@ -185,7 +194,7 @@ export function Plan() {
             ) : (
               <div className={`flex items-center gap-3 px-3 py-1.5 ${target ? "text-ink" : "text-dim"}`}>
                 <span className="w-10 text-center text-xs leading-tight">{DAYS[d]}<br /><b className="text-[15px]">{date.getDate()}</b></span>
-                <span className="text-sm">{target ? (blocked ? "Can't move here" : "Drop to move here") : iso < planBegins ? "Before your plan started" : "Rest day"}</span>
+                <span className="text-sm">{target ? (blocked ? "Can't move here" : "Drop to move here") : "Rest day"}</span>
               </div>
             )}
           </li>

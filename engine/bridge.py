@@ -19,7 +19,7 @@ ALLOWED = {
 FEATURES = {
     "ease_off", "swap_options", "swap_workout", "skip_workout", "run_missed_today", "missed_view", "week_recap",
     "weekly_series", "load_view", "progress_view", "race_plan", "record_race", "next_plan", "goal_preview",
-    "set_goal", "shoes_view", "add_shoe", "retire_shoe", "set_run_shoe", "history_view", "log_run",
+    "set_goal", "shoes_view", "add_shoe", "retire_shoe", "set_run_shoe", "history_view", "log_run", "run_insights", "edit_run", "workout_briefing", "points_view",
 }
 
 

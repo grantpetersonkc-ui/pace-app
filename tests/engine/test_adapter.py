@@ -18,9 +18,12 @@ def test_match_runs_rules():
                A.PlannedRef(3, D + timedelta(days=4), 5.0)]
     runs = [A.RunRef("a", D, 8.3),                       # same day, close
             A.RunRef("b", D + timedelta(days=3), 9.0),   # day after #2
-            A.RunRef("c", D + timedelta(days=4), 9.0)]   # too long for #3 (80 % over)
+            A.RunRef("c", D + timedelta(days=4), 11.0)]  # too long for #3, even on the day (over double)
     m = A.match_runs(planned, runs)
     assert m == {1: "a", 2: "b"}
+    # on the day itself a run counts from 40 % to 200 % of the plan
+    assert A.match_runs([A.PlannedRef(3, D, 5.0)], [A.RunRef("d", D, 9.0)]) == {3: "d"}
+    assert A.match_runs([A.PlannedRef(3, D, 5.0)], [A.RunRef("e", D, 1.5)]) == {}
 
 
 def test_match_prefers_same_day_and_uses_each_run_once():

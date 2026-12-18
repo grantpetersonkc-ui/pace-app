@@ -25,7 +25,7 @@ export function RpePicker({ value, onChange }: { value: number | null; onChange:
 
 
 export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
-  open: boolean; onClose: () => void; units: Units; defaultDate?: string; onLogged?: (r: LogResult) => void;
+  open: boolean; onClose: () => void; units: Units; defaultDate?: string; onLogged?: (r: LogResult, date: string) => void;
 }) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const touched = useRef({ distance: false, duration: false });
@@ -86,6 +86,10 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
     const open = all.filter((w) => w.status === "planned" || w.status === "missed");
     return open.find((w) => w.date === date) ?? open.find((w) => w.date === addDays(date, -1)) ?? open.find((w) => w.date === addDays(date, 1)) ?? null;
   })();
+  // the engine's rule: within 30 % of the planned distance, or on the day itself 40–200 % of it
+  const km = Number(distance);
+  const fits = !match || !(km > 0) || Math.abs(km - match.distance) / match.distance <= 0.3
+    || (match.date === date && km >= 0.4 * match.distance && km <= 2 * match.distance);
   useEffect(() => {
     if (!open || !match) return;
     if (!touched.current.distance) setDistance(String(match.distance));
@@ -100,15 +104,24 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
     setBusy(true);
     setError(null);
     try {
+      let before = 0;
+      try { before = (await api.points()).total; } catch { /* ignore */ }
       const r = await api.logRun({
         date, distance: Number(distance), duration: duration.trim(), avg_hr: hr ? Number(hr) : null,
         rpe, feel, source,
       });
-      onLogged?.(r);
+      onLogged?.(r, date);
       const w = r.matched;
       const verdict = w ? paceVerdict(w.category, w.main_pace, runPace(Number(distance), duration), units) : null;
       const extra = [r.decision?.reason, verdict].filter(Boolean) as string[];
-      toast({ text: w ? `Logged · counts as ${w.title}` : "Run logged", warnings: extra, tone: verdict ? "warn" : "ok" });
+      let gained = "";
+      try {
+        const after = await api.points();
+        const n = after.total - before;
+        gained = ` · +${n} pts`;
+        if (n > 0) window.dispatchEvent(new CustomEvent("pace:points", { detail: n }));
+      } catch { /* points are a bonus */ }
+      toast({ text: (w ? `Logged · counts as ${w.title}` : "Run logged") + gained, warnings: extra, tone: verdict ? "warn" : "ok" });
       onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -129,14 +142,23 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
         {ocr.note && <p className="text-xs text-muted -mt-2">{ocr.note}</p>}
 
         <Field label="Date"><input type="date" max={todayISO()} className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-        <div className={`-mt-2 rounded-xl px-3.5 py-2.5 text-sm flex items-center gap-2.5 ${match ? "bg-accent-tint" : "bg-surface"}`}>
-          {match ? <>
+        <div className={`-mt-2 rounded-xl px-3.5 py-2.5 text-sm flex items-center gap-2.5 ${match && fits ? "bg-accent-tint" : "bg-surface"}`}>
+          {match && !fits ? <span className="text-muted">Too far from the planned {match.distance} {units} {match.title.toLowerCase()} to count for it, so it's logged as an extra run.</span>
+          : match ? <>
             <span className={`w-1 self-stretch rounded ${CATEGORY_STYLE[match.category].bar}`} />
-            <span className="flex-1">Counts as <b>{match.title}</b>{match.date !== date ? ` (${fmtDay(match.date, { weekday: "short" })})` : ""} · {match.distance} {units} planned</span>
+            <span className="flex-1">Counts as <b>{match.title}</b>{match.date !== date ? ` (${fmtDay(match.date, { weekday: "short" })})` : ""} · {match.distance} {units} planned{km > 0 && km < 0.8 * match.distance ? " · partly done" : ""}</span>
           </> : <span className="text-muted">Nothing planned around this day. It's logged as an extra run and still counts toward your fitness.</span>}
         </div>
         <Field label={`Distance (${units})`}>
-          <input inputMode="decimal" className={inputCls} placeholder="5.0" value={distance} onChange={(e) => { touched.current.distance = true; setDistance(e.target.value); }} />
+          <input inputMode="decimal" className={inputCls} placeholder="5.0" value={distance} onChange={(e) => {
+            touched.current.distance = true; setDistance(e.target.value);
+            // keep the pre-filled time in step with the distance until it's set by hand
+            const km2 = Number(e.target.value);
+            if (!touched.current.duration && match?.seconds && match.distance && km2 > 0) {
+              const m = Math.round((match.seconds * km2) / match.distance / 60);
+              setDuration(m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:00` : `${m}:00`);
+            }
+          }} />
         </Field>
         <Field group label="Time"><TimeWheel label="Run time" value={duration} onChange={(v) => { touched.current.duration = true; setDuration(v); }} /></Field>
         <Field label="Avg heart rate (optional)">
@@ -150,7 +172,9 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
         </Field>
         {feel === "pain" && <p className="text-xs text-bad-text">Pain is logged and holds your paces back from increasing. If it persists, rest and get it checked.</p>}
         {error && <p className="text-sm text-bad-text">{error}</p>}
-        <Button className="w-full" disabled={!valid || busy} onClick={save}>{busy ? "Saving…" : "Save run"}</Button>
+        <div className="sticky -bottom-5 -mx-5 px-5 pt-3 pb-5 bg-bg border-t border-line z-10">
+          <Button className="w-full" loading={busy} disabled={!valid || busy} onClick={save}>Save run</Button>
+        </div>
       </div>
     </Sheet>
   );

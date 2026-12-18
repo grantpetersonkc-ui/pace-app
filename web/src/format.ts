@@ -37,6 +37,12 @@ export const GOAL_LABEL: Record<string, string> = {
   "5k": "5K", "10k": "10K", half: "Half marathon", marathon: "Marathon", maintenance: "Maintenance",
 };
 
+/** One colour per phase, used everywhere phases appear. */
+export const PHASE_STYLE: Record<string, { bar: string; text: string }> = {
+  base: { bar: "bg-easy", text: "text-easy-text" }, reentry: { bar: "bg-easy", text: "text-easy-text" }, maintain: { bar: "bg-easy", text: "text-easy-text" },
+  build: { bar: "bg-thr", text: "text-thr-text" }, peak: { bar: "bg-long", text: "text-long-text" }, taper: { bar: "bg-good", text: "text-good" },
+};
+
 export const PHASE_LABEL: Record<string, string> = {
   base: "Base", build: "Build", peak: "Peak", taper: "Taper", maintain: "Maintain", reentry: "Re-entry",
 };
@@ -71,6 +77,8 @@ export function greeting(d = new Date()): string {
 }
 
 export const FEEL_LABEL: Record<string, string> = { great: "Great", ok: "Good", rough: "Rough", pain: "Pain" };
+
+export const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 
 export function todayStr(): string { return isoDate(new Date()); }
 

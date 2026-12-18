@@ -40,9 +40,13 @@ class RunRef:
     distance_km: float
 
 
+SAME_DAY_MIN_FRACTION = 0.4
+SAME_DAY_MAX_FRACTION = 2.0
+
+
 def match_runs(planned: list[PlannedRef], runs: list[RunRef]) -> dict[int, str]:
     """Planned workout id -> run id. A run on the scheduled day (±1) with distance
-    within 30 % of plan counts. Same-day and closer-distance matches win; each run
+    within 30 % of plan counts; on the day itself, anything from 40 % to 200 % of it counts. Same-day and closer-distance matches win; each run
     and each planned workout is used at most once."""
     cands = []
     for p in planned:
@@ -51,7 +55,10 @@ def match_runs(planned: list[PlannedRef], runs: list[RunRef]) -> dict[int, str]:
             if day_gap > MATCH_DAY_WINDOW or p.distance_km <= 0:
                 continue
             rel = abs(r.distance_km - p.distance_km) / p.distance_km
-            if rel <= MATCH_DISTANCE_TOLERANCE:
+            # on the scheduled day a run counts from 40 % (partly done) up to double the plan;
+            # a day either side, it has to be within 30 % so runs don't latch onto the wrong workout
+            same_day = day_gap == 0 and SAME_DAY_MIN_FRACTION * p.distance_km <= r.distance_km <= SAME_DAY_MAX_FRACTION * p.distance_km
+            if rel <= MATCH_DISTANCE_TOLERANCE or same_day:
                 cands.append((day_gap, rel, p.id, r.id))
     cands.sort()
     out: dict[int, str] = {}

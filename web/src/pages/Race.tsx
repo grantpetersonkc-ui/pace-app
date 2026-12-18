@@ -2,7 +2,7 @@ import { parseTime, TimeWheel } from "../components/TimeWheel";
 import { useEffect, useState } from "react";
 import { api, type RacePlan as RP, type RaceRecord } from "../api";
 import { Button, Choice, ErrorBox, Field, inputCls, Note, Screen, Segmented, Spinner } from "../components/ui";
-import { fmtDay, GOAL_LABEL } from "../format";
+import { fmtDay, GOAL_LABEL, parseDate } from "../format";
 import { navigate } from "../router";
 
 export function RacePlan() {
@@ -29,6 +29,7 @@ export function RacePlan() {
   if (error) return <Screen back={back} title="Race plan"><ErrorBox message={error} /></Screen>;
   if (!plan) return <Screen back={back}><Spinner /></Screen>;
   const half = Math.ceil(plan.rows.length / 2);
+  const raceSoon = !!plan.race_date && (parseDate(plan.race_date).getTime() - Date.now()) / 864e5 <= 16;
   const seg = { start: "text-easy-text", middle: "", finish: "text-accent-text", end: "text-accent-text" };
   return (
     <Screen back={back} cap={`${GOAL_LABEL[plan.goal]}${plan.race_date ? ` · ${fmtDay(plan.race_date, { month: "short", day: "numeric" })}` : ""}`} title="Race plan" tabs={false}>
@@ -51,7 +52,9 @@ export function RacePlan() {
           ))}
         </div>
       </section>
-      <Note>Taper week: short easy runs with strides. Write the splits on your hand or set your watch to these paces.</Note>
+      <Note>{raceSoon
+        ? "Taper time: short easy runs with strides. Write the splits on your hand or set your watch to these paces."
+        : "Your pacing plan for race day. Your race-pace workouts are where you practise these splits."}</Note>
       <Button className="w-full" onClick={() => navigate("/race/result")}>Raced? Enter your result</Button>
     </Screen>
   );
@@ -90,7 +93,7 @@ export function RaceResult() {
           </Field>
           <Field group label="Finish time"><TimeWheel label="Finish time" value={time} onChange={setTime} /></Field>
           {error && <p className="text-sm text-bad-text">{error}</p>}
-          <Button className="w-full" disabled={!hasTime(time) || busy} onClick={save}>Save result</Button>
+          <Button className="w-full" loading={busy} disabled={!hasTime(time) || busy} onClick={save}>Save result</Button>
           <p className="text-sm text-muted">A result resets your training paces straight away.</p>
         </>
       ) : (
@@ -113,7 +116,7 @@ export function RaceResult() {
             ))}
           </div>
           {error && <p className="text-sm text-bad-text">{error}</p>}
-          <Button className="w-full" disabled={busy} onClick={go}>Build my next plan</Button>
+          <Button className="w-full" loading={busy} disabled={busy} onClick={go}>Build my next plan</Button>
           <Button kind="ghost" className="w-full" onClick={() => navigate("/", true)}>Not now</Button>
         </>
       )}

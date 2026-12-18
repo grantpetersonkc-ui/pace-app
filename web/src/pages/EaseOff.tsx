@@ -55,7 +55,7 @@ export function EaseOff() {
         {preview?.back && <p className="text-sm text-ink/80 border-t border-line pt-3">{preview.back}</p>}
       </section>
       {error && <p className="text-sm text-bad-text">{error}</p>}
-      <Button className="w-full" disabled={busy || !preview || preview.changes.length === 0} onClick={apply}>Update my plan</Button>
+      <Button className="w-full" loading={busy} disabled={busy || !preview || preview.changes.length === 0} onClick={apply}>Update my plan</Button>
     </Screen>
   );
 }

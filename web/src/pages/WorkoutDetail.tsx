@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "../api";
+import { Icon, NOTE_ICON, NOTE_TONE } from "../components/Icon";
 import { LogRunSheet } from "../components/LogRunSheet";
 import { MoveSheet } from "../components/MoveSheet";
 import { Shape } from "../components/Shape";
@@ -11,6 +12,7 @@ import { useAsync } from "../useAsync";
 
 export function WorkoutDetail({ id }: { id: number }) {
   const w = useAsync(() => api.workout(id), [id]);
+  const brief = useAsync(() => api.briefing(id), [id]);
   const plan = useAsync(api.plan);
   const profile = useAsync(api.profile);
   const changes = useAsync(api.changes);
@@ -47,6 +49,28 @@ export function WorkoutDetail({ id }: { id: number }) {
         <h2 className="display text-[22px]">Steps</h2>
         {x.steps && <Steps steps={x.steps} units={u} treadmill={!!x.treadmill} />}
       </section>
+      {x.status === "planned" && brief.data && (
+        <section aria-label="Coach's briefing" className="rounded-[14px] bg-surface p-4 space-y-3">
+          <div>
+            <p className="cap !text-accent-text">Coach's briefing</p>
+            <h2 className="display text-[24px] mt-0.5">{brief.data.headline}</h2>
+            <p className="text-[14px] text-ink/90 leading-snug mt-1">{brief.data.focus}</p>
+          </div>
+          {brief.data.points.length > 0 && (
+            <ul className="space-y-2.5 border-t border-line pt-3">
+              {brief.data.points.map((p, i) => (
+                <li key={i} className="flex gap-2.5 text-[14px] leading-snug">
+                  <span className={`w-5 shrink-0 pt-0.5 flex justify-center ${NOTE_TONE[p.tone]}`}><Icon name={NOTE_ICON[p.kind] ?? "check"} /></span>
+                  <span className="text-ink/90">{p.text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {brief.data.adjust && (
+            <Button kind="secondary" className="w-full" onClick={() => navigate(brief.data!.adjust!.action === "ease" ? "/ease" : `/swap/${x.id}`)}>{brief.data.adjust.text}</Button>
+          )}
+        </section>
+      )}
       {x.why && (
         <div className="rounded-xl bg-surface px-4 py-3">
           <p className="cap !text-accent-text">Why it matters</p>

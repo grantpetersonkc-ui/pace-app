@@ -144,6 +144,11 @@ export interface ScreenshotFields {
 export interface SwapOption { id: string; title: string; sub: string; distance: number }
 export interface EaseRow { date: string; was: string; now: string }
 export interface EaseResult { changes: EaseRow[]; back: string }
+export interface Briefing {
+  headline: string; focus: string;
+  points: { kind: string; tone: "good" | "warn" | "bad"; text: string }[];
+  adjust: { action: "swap" | "ease"; text: string } | null; units: Units;
+}
 export interface RunInsights {
   headline: string; tone: "good" | "warn" | "bad";
   points: { kind: string; tone: "good" | "warn" | "bad"; text: string }[];
@@ -253,6 +258,7 @@ export const api = {
   predictions: () => view<Prediction[]>("predictions"),
   changes: () => view<Change[]>("changes_view"),
   runs: () => view<Run[]>("runs_view"),
+  briefing: (workoutId: number) => view<Briefing>("workout_briefing", { workout_id: workoutId, today: today() }),
   insights: (runId: number) => view<RunInsights>("run_insights", { run_id: runId, today: today() }),
   logRun: (run: RunInput) => mutate<LogResult>("log_run", { run, today: today() }, true),
   swapOptions: (id: number) => view<SwapOption[]>("swap_options", { workout_id: id }),

@@ -86,10 +86,10 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
     const open = all.filter((w) => w.status === "planned" || w.status === "missed");
     return open.find((w) => w.date === date) ?? open.find((w) => w.date === addDays(date, -1)) ?? open.find((w) => w.date === addDays(date, 1)) ?? null;
   })();
-  // the engine's rule: within 30 % of the planned distance, or on the day itself at least 40 % of it
+  // the engine's rule: within 30 % of the planned distance, or on the day itself 40–200 % of it
   const km = Number(distance);
   const fits = !match || !(km > 0) || Math.abs(km - match.distance) / match.distance <= 0.3
-    || (match.date === date && km >= 0.4 * match.distance && km <= match.distance);
+    || (match.date === date && km >= 0.4 * match.distance && km <= 2 * match.distance);
   useEffect(() => {
     if (!open || !match) return;
     if (!touched.current.distance) setDistance(String(match.distance));

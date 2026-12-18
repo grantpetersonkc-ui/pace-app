@@ -31,6 +31,8 @@ export function Home() {
   // full detail (steps, run) for a day other than today
   const selId = selRaw ? plan.data?.weeks.flatMap((x) => x.workouts).find((x) => x.date === selRaw)?.id ?? null : null;
   const selDetail = useAsync(() => (selId ? api.workout(selId) : Promise.resolve(null)), [selId]);
+  const briefId = selId ?? t.data?.workout?.id ?? null;
+  const brief = useAsync(() => (briefId ? api.briefing(briefId) : Promise.resolve(null)), [briefId]);
 
   if (t.loading && !t.data) return <div className="pt-safe"><Spinner label="Loading today" /></div>;
   if (t.error && !t.data) return <div className="p-5 pt-safe"><ErrorBox message={t.error} onRetry={t.reload} /></div>;
@@ -153,6 +155,11 @@ export function Home() {
                 <h3 className="display text-[22px]">{dayW.title}</h3>
                 {dayW.steps && <div className="[@media(max-height:700px)]:hidden"><Shape steps={dayW.steps} minutes={Math.round(dayW.seconds / 60)} onAccent={isToday} label={`Workout shape for ${dayW.title}`} /></div>}
                 {dayW.main_pace && <p className={`text-sm font-bold ${isToday ? "" : "text-ink/80"}`}>{dayW.main_pace.label} {dayW.main_pace.fast}–{dayW.main_pace.slow} /{u}</p>}
+                {brief.data && brief.data.headline && (
+                  <p className={`text-[13px] leading-snug ${isToday ? "text-black/80" : "text-ink/75"}`}>
+                    <b>Coach:</b> {brief.data.adjust ? brief.data.points.find((p) => p.tone !== "good")?.text ?? brief.data.focus : brief.data.focus}
+                  </p>
+                )}
                 <button onClick={() => navigate(`/workout/${dayW.id}`)} className={`w-full min-h-12 rounded-[10px] display text-[20px] flex items-center justify-center gap-2 ${isToday ? "bg-black text-white" : "bg-accent text-black"}`}>
                   View workout <span aria-hidden="true">→</span>
                 </button>

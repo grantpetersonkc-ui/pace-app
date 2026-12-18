@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api, type Run, type RunInsights } from "../api";
-import { Icon } from "../components/Icon";
+import { Icon, NOTE_ICON, NOTE_TONE } from "../components/Icon";
 import { TimeWheel } from "../components/TimeWheel";
 import { toast } from "../toast";
 import { CheckInSheet } from "../components/CheckIn";
@@ -116,8 +116,8 @@ function Bar({ label, planned, done, unit }: { label: string; planned: number; d
   );
 }
 
-const ICON: Record<string, string> = { pace: "clock", distance: "distance", effort: "heart", feel: "alert", fuel: "fuel", extra: "plus" };
-const TONE: Record<string, string> = { good: "text-good", warn: "text-thr-text", bad: "text-bad-text" };
+const ICON = NOTE_ICON;
+const TONE = NOTE_TONE;
 
 /** Pace's read of the run: a headline, a few specific points, the week so far and what's next. */
 function CoachTake({ c }: { c: RunInsights }) {

@@ -860,3 +860,104 @@ def edit_run(state: dict, run_id: int, run: dict, today: date) -> dict:
     if old.get("shoe_id") is not None:
         new["shoe_id"] = old["shoe_id"]
     return {"state": st, "run_id": new["id"], "matched": out.get("matched"), "message": out.get("message")}
+
+
+# ------------------------------------------------------------------ coach's briefing for a scheduled workout
+
+_BRIEF = {
+    "easy": ("Easy does it", "Conversational pace. If you can't talk in full sentences, slow down."),
+    "recovery": ("Shake it out", "Slower than feels necessary. This run is about recovery, not fitness."),
+    "long": ("Time on your feet", "Start slower than feels right and stay relaxed. Finishing strong beats starting fast."),
+    "long_mp": ("Steady finish", "Keep the early miles easy, then settle into steady race effort when the plan says."),
+    "progression": ("Finish strong", "Hold back early. The last third is where the work is, so save something for it."),
+    "tempo": ("Comfortably hard", "You can say a few words, not hold a conversation. Even pacing beats a fast start."),
+    "cruise_intervals": ("Smooth and steady", "Threshold effort in chunks. Same pace every rep, short easy jogs between."),
+    "vo2_intervals": ("Hard, controlled repeats", "Run each rep at the same pace. The last should be as fast as the first, just harder."),
+    "reps": ("Quick feet", "Fast but relaxed: tall posture, quick turnover. Take the full recoveries."),
+    "hills": ("Power up", "Drive your arms, short quick steps, and run by effort, not pace. Jog down easy."),
+    "race_pace": ("Race rehearsal", "Lock in race pace exactly. Practise the shoes and breakfast you'll race in."),
+    "time_trial": ("Fitness check", "Warm up well, start controlled, and empty the tank in the last third."),
+    "race": ("Race day", "Start at goal pace, not faster. Be patient for the first half, then race the second."),
+}
+
+
+def workout_briefing(state: dict, workout_id: int, today: date) -> dict:
+    """A coach's briefing for a scheduled workout: what it's for, how to run it, and suggestions
+    based on the runs and days around it. Rule-based."""
+    p, plan = _require(state)
+    units = p["units"]
+    w = _workout(state, workout_id)
+    wv = _workout_view(w, state, detail=True)
+    tid, cat = w["template_id"], w["category"]
+    head, focus = _BRIEF.get(tid, ("Run it your way", "Stay relaxed and run by feel."))
+    points: list[dict] = []
+    adjust = None
+    d = _d(w["date"])
+
+    def add(kind: str, text: str, tone: str = "good"):
+        points.append({"kind": kind, "tone": tone, "text": text})
+
+    # --- how you've been feeling
+    recent = [r for r in sorted(state["runs"], key=lambda r: r["date"], reverse=True)
+              if (d - _d(r["date"])).days in range(0, 8)][:3]
+    if any(r.get("feel") == "pain" and (d - _d(r["date"])).days <= 3 for r in recent):
+        add("feel", "You logged pain recently. If it's still there, ease off instead of running through it.", "bad")
+        adjust = {"action": "ease", "text": "Ease off for a few days"}
+    else:
+        rpes = [r["rpe"] for r in recent[:2] if r.get("rpe")]
+        rough = sum(1 for r in recent[:2] if r.get("feel") == "rough")
+        if (len(rpes) == 2 and sum(rpes) / 2 >= 7) or rough >= 2:
+            add("effort", "Your last runs felt hard. If you're still tired, take the shorter version or swap to an easy run. "
+                          "That's smart training, not skipping.", "warn")
+            if cat in ("quality", "long"):
+                adjust = {"action": "swap", "text": "See easier options"}
+
+    # --- the days around it
+    def on(day: date):
+        return next((x for x in plan["workouts"] if x["date"] == day.isoformat()), None)
+    prev, nxt = on(d - timedelta(days=1)), on(d + timedelta(days=1))
+    if cat in ("easy", "recovery"):
+        if prev and prev["category"] in HARD:
+            add("context", f"Yesterday was {nice_title(prev['title']).lower()}. Keeping today gentle is how that work turns into fitness.")
+        if nxt and nxt["category"] in HARD:
+            add("context", f"{nice_title(nxt['title'])} tomorrow. Keep this one easy so you arrive fresh.")
+    elif cat in ("quality", "long") and prev and prev["category"] in HARD:
+        add("context", "Back-to-back hard days. Run this one by feel and don't chase the numbers.", "warn")
+
+    # --- missed runs this week
+    wk = _week_of(state, d)
+    if wk:
+        missed = [x for x in plan["workouts"] if x["week"] == wk["index"] and x["status"] in ("missed", "skipped") and x["date"] < w["date"]]
+        if missed:
+            add("context", "Missed a run earlier this week? Don't add extra to make up for it; just run this as planned.")
+
+    # --- workout-specific
+    if cat == "quality" and tid not in ("time_trial",):
+        add("warmup", "Warm up with 10–15 minutes easy and a few strides; cool down easy after.")
+        earlier = [x for x in plan["workouts"] if x["template_id"] == tid and x["date"] < w["date"]]
+        if not earlier:
+            kind = {"hills": "hill", "vo2_intervals": "interval", "cruise_intervals": "threshold", "tempo": "tempo",
+                    "progression": "progression", "reps": "speed", "race_pace": "race-pace"}.get(tid, "workout")
+            add("first", f"Your first {kind} session of the plan. Aim to finish feeling you could have done a bit more.")
+        last_q = next((r for r in sorted(state["runs"], key=lambda r: r["date"], reverse=True)
+                       if r.get("hit") is False and r["date"] < w["date"]), None)
+        if last_q:
+            add("pace", "Your last workout was off target. Focus on even effort this time rather than chasing the pace.")
+    if cat == "long":
+        longs = [steps_totals(x["steps"], _paces(state)).distance_km for x in plan["workouts"]
+                 if x["category"] == "long" and x["date"] < w["date"]]
+        this_km = steps_totals(w["steps"], _paces(state)).distance_km
+        if longs and this_km > max(longs) + 0.3:
+            add("milestone", "Your longest run of the plan so far. Take it steady; this is a big one.")
+        if wv["seconds"] >= 75 * 60:
+            add("fuel", "Over 75 minutes: take water, and a gel or sports drink every 30–45 minutes.")
+    if cat == "race":
+        add("fuel", "Eat a familiar breakfast 2–3 hours before, and nothing new on race day.")
+
+    # --- what to wear
+    sid = pick_shoe(state, cat)
+    shoe = next((s for s in state.get("shoes", []) if s["id"] == sid), None)
+    if shoe:
+        add("shoe", f"Shoes: your {shoe['name']}.")
+
+    return {"headline": head, "focus": focus, "points": points[:5], "adjust": adjust, "units": units}

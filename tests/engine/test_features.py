@@ -316,3 +316,38 @@ def test_workouts_say_why_they_matter():
     s = _started_midweek()
     v = App._workout_view(s["plan"]["workouts"][0], s, detail=True)
     assert v["why"]
+
+
+def test_workout_briefing_reads_the_context():
+    from datetime import date
+    from engine import features as F
+    s = _started_midweek()
+    ws = s["plan"]["workouts"]
+    hills = next(w for w in ws if w["template_id"] == "hills")
+    b = F.workout_briefing(s, hills["id"], date(2026, 12, 18))
+    assert b["headline"] == "Power up" and b["focus"]
+    assert any(p["kind"] == "warmup" for p in b["points"]) and any(p["kind"] == "first" for p in b["points"])
+    # two hard check-ins before a workout suggest easier options
+    q = next(w for w in ws if w["category"] == "quality" and w["date"] > "2026-12-25")
+    day = date.fromisoformat(q["date"])
+    from datetime import timedelta
+    for k in (1, 2):
+        s = F.log_run(s, {"date": (day - timedelta(days=k)).isoformat(), "distance": 3, "duration": "33:00", "rpe": 8, "feel": "rough"}, day)["state"]
+    b2 = F.workout_briefing(s, q["id"], day)
+    assert b2["adjust"] and b2["adjust"]["action"] == "swap"
+    # pain recently means ease off
+    s = F.log_run(s, {"date": (day - timedelta(days=1)).isoformat(), "distance": 2, "duration": "25:00", "rpe": 5, "feel": "pain"}, day)["state"]
+    assert F.workout_briefing(s, q["id"], day)["adjust"]["action"] == "ease"
+
+
+def test_runs_on_the_day_count_short_or_long():
+    from datetime import date
+    from engine import features as F
+    s = _started_midweek()
+    sat = next(w for w in s["plan"]["workouts"] if w["date"] == "2026-12-19")   # 5 mi long run
+    s1 = F.log_run(s, {"date": "2026-12-19", "distance": 3, "duration": "35:00"}, date(2026, 12, 19))["state"]
+    assert next(w for w in s1["plan"]["workouts"] if w["id"] == sat["id"])["status"] == "partial"
+    s2 = F.log_run(s, {"date": "2026-12-19", "distance": 8, "duration": "1:30:00"}, date(2026, 12, 19))["state"]
+    assert next(w for w in s2["plan"]["workouts"] if w["id"] == sat["id"])["status"] == "completed"
+    s3 = F.log_run(s, {"date": "2026-12-19", "distance": 1, "duration": "11:00"}, date(2026, 12, 19))["state"]
+    assert next(w for w in s3["plan"]["workouts"] if w["id"] == sat["id"])["status"] == "planned"

@@ -62,7 +62,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
       <div className="absolute inset-0 z-10" onPointerDown={down} onPointerUp={up} onPointerCancel={() => { setPaused(false); touch.current = null; }} />
 
       <div key={i} className="relative h-full flex flex-col justify-center px-7 pt-safe pb-safe">
-        <div className="welcome-art flex justify-center mb-10 min-h-[200px] items-end">{S.art}</div>
+        <div className="welcome-art flex justify-center mb-8 min-h-[200px] items-end">{S.art}</div>
         <p className="welcome-in cap !text-[#FF5A1F]" style={{ animationDelay: ".15s" }}>{S.kicker}</p>
         <h1 className="welcome-in display font-black leading-[0.9] mt-2 text-[52px]" style={{ animationDelay: ".25s" }}>{S.title}</h1>
         <p className="welcome-in text-[17px] text-white/75 leading-snug mt-4 max-w-[22rem]" style={{ animationDelay: ".45s" }}>{S.body}</p>
@@ -107,7 +107,7 @@ const SLIDES: { kicker: string; title: React.ReactNode; body: string; glow: stri
     kicker: "Welcome to", title: <>PACE<span className="block h-3 w-40 mt-3 rounded-full bg-[#FF5A1F] welcome-streak" /></>,
     body: "Your coach, your plan, your pace. Every run with a purpose.",
     glow: "radial-gradient(circle at 70% 30%, rgba(255,90,31,.35), transparent 55%)",
-    art: <div className="welcome-run w-full"><Runner size={170} /></div>,
+    art: <div className="welcome-run w-full flex justify-center" style={{ filter: "drop-shadow(0 0 22px rgba(255,90,31,.45))" }}><Runner size={250} color="#ffffff" weight={9} /></div>,
   },
   {
     kicker: "Built around you", title: "A PLAN THAT'S YOURS",

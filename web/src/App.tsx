@@ -111,7 +111,7 @@ export default function App() {
 
   return (
     <>
-      <div key={path} ref={pageRef} className={anim.current}>{page}</div>
+      <div key={path} ref={pageRef} className={`${anim.current} ${anim.current === "pg-fade" ? "no-stagger" : ""}`}>{page}</div>
       {!NO_TABS.test(path) && <TabBar path={path} />}
       <Toaster raised={!NO_TABS.test(path)} />
       <LevelUp />
@@ -131,6 +131,9 @@ function Loading() {
 /** iOS-style swipe from the left edge to go back (the installed app has no browser gesture for it).
  *  The page follows the finger; let go past a third of the way, or flick, and it goes back. */
 function useEdgeSwipeBack(ref: React.RefObject<HTMLDivElement | null>, enabled: boolean, onBack: () => void) {
+  // keep the latest callback without re-attaching listeners (a re-render mid-swipe would drop the gesture)
+  const cb = useRef(onBack);
+  cb.current = onBack;
   useEffect(() => {
     if (!enabled) return;
     let x0 = 0, y0 = 0, t0 = 0, dx = 0, state: "idle" | "maybe" | "drag" = "idle";
@@ -161,7 +164,7 @@ function useEdgeSwipeBack(ref: React.RefObject<HTMLDivElement | null>, enabled: 
       p.style.transition = "transform .24s cubic-bezier(.2,.8,.2,1)";
       p.style.transform = go ? `translateX(${window.innerWidth}px)` : "translateX(0)";
       window.setTimeout(() => {
-        if (go) onBack();
+        if (go) cb.current();
         p.style.transition = ""; p.style.transform = ""; p.style.boxShadow = "";
       }, 240);
     };
@@ -175,5 +178,5 @@ function useEdgeSwipeBack(ref: React.RefObject<HTMLDivElement | null>, enabled: 
       window.removeEventListener("touchend", end);
       window.removeEventListener("touchcancel", end);
     };
-  }, [ref, enabled, onBack]);
+  }, [ref, enabled]);
 }

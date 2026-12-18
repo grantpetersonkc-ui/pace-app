@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type React from "react";
-import { backMorph as goBack, navigate } from "../router";
+import { back as goBack, navigate } from "../router";
 
 export function Screen({ title, cap, back, right, children, tabs = true, barTitle }: {
   title?: ReactNode; cap?: ReactNode; back?: { label: string; to: string }; right?: ReactNode; children: ReactNode; tabs?: boolean;

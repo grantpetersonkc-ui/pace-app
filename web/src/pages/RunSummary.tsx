@@ -31,7 +31,7 @@ export function RunSummary({ id }: { id: number }) {
   const cat = wk?.category ?? "easy";
   return (
     <Screen back={back} tabs={false} barTitle={wk ? wk.title : "Unplanned run"}>
-      <div data-vt="hero" style={{ viewTransitionName: "hero" }} className="space-y-4 rounded-2xl">
+      <div data-vt="hero" style={{ viewTransitionName: "hero" }} className="bg-bg space-y-4 rounded-2xl">
       <div className="flex justify-between items-center -mt-2">
         <p className={`cap ${CATEGORY_STYLE[cat].text}`}>{wk ? (run.hit === false ? "Workout · off target" : "Run complete") : "Run"}</p>
         <p className="text-[13px] text-muted">{fmtDay(run.date)}{run.source === "screenshot" ? " · from screenshot" : ""}</p>

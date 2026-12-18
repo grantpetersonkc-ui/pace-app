@@ -34,7 +34,7 @@ export function WorkoutDetail({ id }: { id: number }) {
 
   return (
     <Screen back={back} tabs barTitle={x.title}>
-      <div data-vt="hero" style={{ viewTransitionName: "hero" }} className="space-y-4">
+      <div data-vt="hero" style={{ viewTransitionName: "hero" }} className="bg-bg space-y-4">
       <div className="flex justify-between items-center -mt-2">
         <p className={`cap ${CATEGORY_STYLE[x.category].text}`}>{CATEGORY_STYLE[x.category].label}{x.treadmill ? " · treadmill" : ""}</p>
         <p className="text-[13px] text-muted">{fmtDay(x.date)}</p>

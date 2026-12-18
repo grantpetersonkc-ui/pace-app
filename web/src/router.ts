@@ -59,14 +59,16 @@ function morph(change: () => void, waitFor?: string) {
   const d = document as VTDoc;
   if (!canMorph()) { change(); return; }
   morphing = true;
+  // Rendering (and so requestAnimationFrame) is paused while the browser waits for this callback,
+  // so poll with timers, and never hold the frozen frame for more than a third of a second.
   const vt = d.startViewTransition!(() => new Promise<void>((resolve) => {
     change();
-    const t0 = performance.now();
+    const t0 = Date.now();
     const wait = () => {
-      const ready = waitFor ? document.querySelector(`[data-vt="${waitFor}"]`) : performance.now() - t0 > 60;
-      if (ready || performance.now() - t0 > 450) resolve(); else requestAnimationFrame(wait);
+      const ready = waitFor ? document.querySelector(`[data-vt="${waitFor}"]`) : Date.now() - t0 > 40;
+      if (ready || Date.now() - t0 > 320) resolve(); else window.setTimeout(wait, 8);
     };
-    requestAnimationFrame(wait);
+    window.setTimeout(wait, 0);
   }));
   vt.finished.finally(() => { morphing = false; });
 }

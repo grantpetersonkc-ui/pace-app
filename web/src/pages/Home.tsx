@@ -82,11 +82,9 @@ export function Home() {
   // every run logged on the selected day; the one matched to the planned workout shows in its card
   const dayRuns = (runs.data ?? []).filter((r) => r.date === sel && r.id !== dayW?.run?.id).sort((a, b) => a.id - b.id);
   const runDays = new Set((runs.data ?? []).map((r) => r.date));
-  if (dayW) {
-    const prev = seenStatus.current.get(dayW.id);
-    if (prev === "planned" && dayW.status !== "planned" && dayW.run && flipped !== dayW.id) queueMicrotask(() => setFlipped(dayW.id));
-    seenStatus.current.set(dayW.id, dayW.status);
-  }
+  const flipNow = !!dayW && seenStatus.current.get(dayW.id) === "planned" && dayW.status !== "planned" && !!dayW.run;
+  if (dayW) seenStatus.current.set(dayW.id, dayW.status);
+  if (flipNow && flipped !== dayW!.id) setFlipped(dayW!.id); // React allows this render-time update to own state
   // nudge a backup two weeks after the first run, then every two weeks
   void backupTick;
   const firstRun = (runs.data ?? []).reduce<string | null>((m, r) => (!m || r.date < m ? r.date : m), null);
@@ -299,6 +297,10 @@ function RunCard({ run, u, label, title, bar, note, fresh = false }: { run: Run;
 
 /** Tag the tapped card so it morphs into the next screen's header (where the phone supports it). */
 function morphTo(el: Element | null, to: string) {
-  if (el instanceof HTMLElement) el.style.viewTransitionName = "hero";
+  if (el instanceof HTMLElement) {
+    el.style.viewTransitionName = "hero";
+    // opaque while it travels, so it never shows text through text
+    if (getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)") { el.style.background = "var(--surface)"; el.style.borderRadius = "14px"; }
+  }
   navigateMorph(to, "hero");
 }

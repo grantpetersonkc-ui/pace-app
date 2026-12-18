@@ -114,7 +114,7 @@ button:active:not(:disabled) { transform: scale(.97); }
 }
 @keyframes pg-fwd  { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @keyframes pg-back { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
-@keyframes pg-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes pg-fade { from { opacity: .35; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes wk-next { from { opacity: 0; transform: translateX(36px); } to { opacity: 1; transform: none; } }
 @keyframes wk-prev { from { opacity: 0; transform: translateX(-36px); } to { opacity: 1; transform: none; } }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -185,8 +185,25 @@ button:active:not(:disabled) { transform: scale(.97); }
   .badge-bump { animation: tab-bump .5s cubic-bezier(.3,1.6,.5,1); }
   .rise-in { animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
   ::view-transition-group(*) { animation-duration: .38s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .25s; }
+  /* the rest of the screen: old page leaves quickly, new one slides in, so the two never ghost over each other */
+  ::view-transition-old(root) { animation: vt-out .14s ease-in both; mix-blend-mode: normal; }
+  ::view-transition-new(root) { animation: vt-in .32s cubic-bezier(.2,.8,.2,1) .06s both; mix-blend-mode: normal; }
+  ::view-transition-old(tabbar), ::view-transition-new(tabbar) { animation: none; mix-blend-mode: normal; }
+  ::view-transition-old(tabbar):only-child { animation: tabbar-out .26s cubic-bezier(.4,0,1,1) both; }
+  ::view-transition-new(tabbar):only-child { animation: tabbar-in .3s cubic-bezier(.2,.8,.2,1) both; }
+  ::view-transition-old(hero) { animation: vt-hero-out .38s linear both; mix-blend-mode: normal; }
+  ::view-transition-group(hero) { background: var(--surface); border-radius: 14px; overflow: hidden; }
+  ::view-transition-new(hero) { animation: vt-hero-in .38s linear both; mix-blend-mode: normal; }
+  /* switching tabs: a quick, light fade with everything in place (no piece-by-piece rise) */
+  .no-stagger .stagger > * { animation: none; }
+  .pg-fade { animation-duration: .16s; }
 }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateX(22px); } }
+@keyframes vt-hero-in { 0%, 20% { opacity: 0; } 55%, 100% { opacity: 1; } }
+@keyframes vt-hero-out { 0%, 50% { opacity: 1; } 75%, 100% { opacity: 0; } }
+@keyframes tabbar-out { to { transform: translateY(100%); } }
+@keyframes tabbar-in { from { transform: translateY(100%); } }
 @keyframes shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 @keyframes done-flip { 0% { transform: perspective(700px) rotateX(-75deg) scale(.96); opacity: 0; } 100% { transform: none; opacity: 1; } }
 @keyframes check-draw { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }

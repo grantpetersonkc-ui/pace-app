@@ -21,7 +21,7 @@ export function TabBar({ path }: { path: string }) {
         {TABS.map((t) => {
           const on = active === t.path || (t.path === "/" && (active === "/" || active === ""));
           return (
-            <button key={t.path} onClick={() => navigate(t.path)} aria-current={on ? "page" : undefined}
+            <button key={t.path} data-tour={`tab-${t.label.toLowerCase()}`} onClick={() => navigate(t.path)} aria-current={on ? "page" : undefined}
               className={`flex flex-col items-center justify-center gap-[3px] min-h-9 text-[10px] leading-none font-bold ${on ? "text-accent-text" : "text-muted"}`}>
               <svg key={on ? "on" : "off"} className={on ? "tab-bump" : ""} aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{t.icon}</svg>
               {t.label}

@@ -57,7 +57,7 @@ export function WeekCalendar({ plan, series, today, selected, onSelect, left, ri
     <div className="-mx-5 px-5 pt-safe bg-surface rounded-b-[22px] shadow-lg shadow-black/25">
       <div className="flex items-center justify-between pt-1.5 h-11">
         <div className="w-14 flex">{left}</div>
-        <button onClick={() => setPick(true)} className="flex items-center gap-2 min-h-10 px-2" aria-label={`${label}, choose a week`}>
+        <button data-tour="week" onClick={() => setPick(true)} className="flex items-center gap-2 min-h-10 px-2" aria-label={`${label}, choose a week`}>
           <Ring pct={pct} />
           <span className="display text-[20px] leading-none whitespace-nowrap">{label}</span>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="text-muted"><path d="m6 9 6 6 6-6" /></svg>
@@ -66,7 +66,7 @@ export function WeekCalendar({ plan, series, today, selected, onSelect, left, ri
       </div>
 
       <div onPointerDown={down} onPointerUp={up} onPointerCancel={() => { swipe.current = null; }} style={{ touchAction: "pan-y" }} className="pb-2 select-none">
-        <div key={weekStart} className={`grid grid-cols-7 ${anim}`}>
+        <div key={weekStart} data-tour="days" className={`grid grid-cols-7 ${anim}`}>
           {days.map(({ i, iso, w }) => {
             const isSel = iso === selected, isToday = iso === today;
             const done = w && (w.status === "completed" || w.status === "partial");

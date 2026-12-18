@@ -24,3 +24,7 @@ export const getName = () => get("pace-name") ?? "";
 export const setName = (n: string) => set("pace-name", n.trim() || null);
 export const recapSeen = () => Number(get("pace-recap-seen") ?? 0);
 export const setRecapSeen = (week: number) => set("pace-recap-seen", String(week));
+
+/** The guided tour of Today runs once after onboarding, or again from Settings. */
+export const tourPending = () => { try { return localStorage.getItem("pace-tour") === "1"; } catch { return false; } };
+export const setTourPending = (on: boolean) => { try { if (on) localStorage.setItem("pace-tour", "1"); else localStorage.removeItem("pace-tour"); } catch { /* private mode */ } };

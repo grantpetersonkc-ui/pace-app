@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api, type Profile, type Units } from "../api";
 import { Button, Card, DayPicker, ErrorBox, Field, inputCls, LinkRow, Note, Screen, Segmented, Sheet, Spinner } from "../components/ui";
 import { DAYS_LONG, GOAL_LABEL, ZONE_STYLE } from "../format";
-import { getName, getTheme, setName, setTheme, type Theme } from "../prefs";
+import { getName, getTheme, setName, setTheme, setTourPending, type Theme } from "../prefs";
 import { navigate } from "../router";
 import { downloadBackup, lastSaved } from "../storage";
 import { useAsync } from "../useAsync";
@@ -64,6 +64,7 @@ export function Settings() {
 
       <Card className="!py-1">
         <button onClick={() => setBackupOpen(true)} className="w-full flex items-center justify-between min-h-12 text-[15px] border-b border-line"><span>Backup and restore</span><span className="text-muted">›</span></button>
+        <button onClick={() => { setTourPending(true); navigate("/"); }} className="w-full flex items-center justify-between min-h-12 text-[15px] border-b border-line"><span>Take the tour</span><span className="text-muted">›</span></button>
         <LinkRow to="/install">Add Pace to your Home Screen</LinkRow>
       </Card>
 

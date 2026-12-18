@@ -5,6 +5,8 @@ import { CheckInSheet } from "../components/CheckIn";
 import { LogRunSheet } from "../components/LogRunSheet";
 import { Shape } from "../components/Shape";
 import { WeekCalendar } from "../components/WeekCalendar";
+import { TODAY_TOUR, Tour } from "../components/Tour";
+import { setTourPending, tourPending } from "../prefs";
 import { Button, Chip, ErrorBox, Spinner } from "../components/ui";
 import { CATEGORY_STYLE, fmtDay, GOAL_LABEL, parseDate } from "../format";
 import { getName, recapSeen } from "../prefs";
@@ -22,6 +24,7 @@ export function Home() {
   const [logDate, setLogDate] = useState<string | undefined>(undefined);
   const plan = useAsync(api.plan);
   const [selRaw, setSel] = useState<string | null>(null);
+  const [touring, setTouring] = useState(tourPending);
   // full detail (steps, run) for a day other than today
   const selId = selRaw ? plan.data?.weeks.flatMap((x) => x.workouts).find((x) => x.date === selRaw)?.id ?? null : null;
   const selDetail = useAsync(() => (selId ? api.workout(selId) : Promise.resolve(null)), [selId]);
@@ -49,7 +52,7 @@ export function Home() {
       <div className="sticky top-0 z-30 px-5 max-w-xl mx-auto">
         <WeekCalendar plan={plan.data} series={series.data} today={d.today} selected={sel} onSelect={setSel}
           left={<button onClick={() => navigate("/settings")} aria-label="Settings" className="h-8 w-8 rounded-full bg-raised flex items-center justify-center display text-[15px] text-accent-text">{(name || "P").slice(0, 1).toUpperCase()}</button>}
-          right={<button onClick={() => { setLogDate(undefined); setLogOpen(true); }} aria-label="Log a run" className="h-10 w-10 -mr-2 flex items-center justify-center text-ink">
+          right={<button onClick={() => { setLogDate(undefined); setLogOpen(true); }} data-tour="log" aria-label="Log a run" className="h-10 w-10 -mr-2 flex items-center justify-center text-ink">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></button>} />
       </div>
       <main className="px-5 pt-3 max-w-xl mx-auto space-y-3.5 stagger">
@@ -92,7 +95,7 @@ export function Home() {
           </button>
         )}
 
-        <section aria-label={isToday ? "Today" : "Selected day"} className="space-y-3">
+        <section data-tour="today" aria-label={isToday ? "Today" : "Selected day"} className="space-y-3">
           <div className="flex items-baseline justify-between">
             <h2 className="display text-[26px] font-black truncate">{isToday ? "Today" : fmtDay(sel, { weekday: "short", month: "short", day: "numeric" })}</h2>
             {!isToday && <button onClick={() => setSel(d.today)} className="text-sm font-bold text-accent-text min-h-11 whitespace-nowrap">Back to today</button>}
@@ -140,7 +143,7 @@ export function Home() {
         </section>
 
         {upcoming.length > 0 && (
-          <section aria-label="Upcoming" className="space-y-2">
+          <section data-tour="upcoming" aria-label="Upcoming" className="space-y-2">
             <div className="flex items-baseline justify-between">
               <h2 className="display text-[22px] font-black">Upcoming</h2>
               <button onClick={() => navigate("/plan")} className="text-sm font-bold text-accent-text min-h-11 whitespace-nowrap">View week ›</button>
@@ -166,6 +169,7 @@ export function Home() {
         )}
       </main>
 
+      {touring && plan.data && <Tour steps={TODAY_TOUR} onClose={() => { setTouring(false); setTourPending(false); }} />}
       <LogRunSheet open={logOpen} onClose={() => setLogOpen(false)} units={u} defaultDate={logDate} onLogged={() => { void missed.reload(); void t.reload(); }} />
       <CheckInSheet run={d.checkin} open={checkOpen} onClose={() => setCheckOpen(false)} />
     </div>

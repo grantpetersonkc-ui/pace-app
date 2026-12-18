@@ -11,7 +11,7 @@ from datetime import date, timedelta
 
 from . import adapter as A
 from . import guardrails as G
-from .app import (HARD, LIBRARY, AppError, _change, _d, _dist, _new_id, _require, _workout_view, migrate, nice_title,
+from .app import (HARD, LIBRARY, AppError, _change, _d, _dist, _new_id, _require, _run_view, _workout_view, migrate, nice_title,
                   race_result, regenerate)
 from .models import GOAL_DISTANCE_M
 from .pace_calculator import vdot_from_race
@@ -691,3 +691,142 @@ def log_run(state: dict, run: dict, today: date) -> dict:
     out = _log(state, run, today)
     out["state"] = assign_shoe_to_latest(out["state"])
     return out
+
+
+# ------------------------------------------------------------------ coach's take on a run
+
+def _secs(p: str | None) -> int | None:
+    if not p:
+        return None
+    m, s = p.split(":")
+    return int(m) * 60 + int(s)
+
+
+def _fmt_secs(s: float) -> str:
+    s = round(abs(s))
+    return f"{s // 60}:{s % 60:02d}" if s >= 60 else f"{s} sec"
+
+
+def run_insights(state: dict, run_id: int, today: date) -> dict:
+    """A short coaching read of one logged run: a headline, a few points and what's next.
+    Rule-based, from the run against its planned workout, the check-in and the week around it."""
+    p, plan = _require(state)
+    units = p["units"]
+    r = next((x for x in state["runs"] if x["id"] == run_id), None)
+    if r is None:
+        raise AppError("Run not found")
+    rv = _run_view(r, units)
+    w = next((x for x in plan["workouts"] if x["id"] == r.get("workout_id")), None)
+    wv = _workout_view(w, state, detail=True) if w else None
+    points: list[dict] = []
+    head, tone = "Nice work", "good"
+    cat = w["category"] if w else None
+    run_p, mins = _secs(rv["pace"]), r["duration_s"] / 60
+    rpe, feel = r.get("rpe"), r.get("feel")
+
+    def add(kind: str, text: str, t: str = "good"):
+        points.append({"kind": kind, "tone": t, "text": text})
+
+    # --- pace against the target
+    mp = (wv or {}).get("main_pace")
+    if w and mp and run_p:
+        fast, slow = _secs(mp["fast"]), _secs(mp["slow"])
+        if cat in ("easy", "recovery", "long"):
+            if run_p < fast - 10:
+                add("pace", f"{_fmt_secs(fast - run_p)}/{units} quicker than your easy range ({mp['fast']}–{mp['slow']}). "
+                            "Easy runs build your engine best when they really are easy; slowing down saves your legs for the workouts.", "warn")
+                head, tone = "Strong, but slow it down", "warn"
+            elif run_p > slow + 30:
+                add("pace", "Slower than your easy range. That's fine on easy days: heat, hills and tired legs all slow you down.")
+                head = "Easy miles banked"
+            else:
+                add("pace", f"Right in your easy range ({mp['fast']}–{mp['slow']}). This is exactly how easy runs should feel.")
+                head = "Textbook easy run" if cat != "long" else "Long run in the bank"
+        elif cat == "quality":
+            if r.get("hit"):
+                add("pace", "On target for this workout. Sessions like this are what make race day feel easier.")
+                head = "Workout nailed"
+            else:
+                add("pace", f"Off target this time (the hard parts aim for {mp['fast']}–{mp['slow']}). One session doesn't change much; "
+                            "if it keeps happening, Pace eases your paces for you.", "warn")
+                head, tone = "Tough one, still counts", "warn"
+
+    # --- distance against the plan
+    if w and wv and wv["distance"]:
+        ratio = rv["distance"] / wv["distance"]
+        if ratio < 0.8:
+            add("distance", f"About {round(ratio * 100)}% of the planned {wv['distance']:g} {units}. Fine if you felt off; "
+                            "don't add the missing miles to another day.", "warn")
+            if tone == "good":
+                head = "Every mile counts"
+        elif ratio > 1.15:
+            add("distance", f"{round((ratio - 1) * 100)}% longer than planned. Extra miles are best kept easy, and not made a habit; "
+                            "the plan builds slowly on purpose.", "warn")
+
+    # --- effort and feel
+    if rpe:
+        if cat in ("easy", "recovery") and rpe >= 7:
+            add("effort", f"Effort {rpe} on an easy day is high. Heat, poor sleep or built-up fatigue can do it; keep the next day gentle.", "warn")
+        elif cat == "quality" and rpe <= 4 and r.get("hit"):
+            add("effort", f"Effort only {rpe} on a workout. If that keeps happening, your paces are ready to move up.")
+        elif cat == "quality" and rpe >= 9:
+            add("effort", f"Effort {rpe} is close to all-out. Workouts should be hard but controlled, about a 7 or 8.", "warn")
+        elif cat == "long" and rpe <= 5:
+            add("effort", "Comfortable effort on the long run. That's the goal: time on your feet without digging a hole.")
+    if feel == "pain":
+        add("feel", "You logged pain. Rest or cross-train until it's gone. If it lasts more than a few days or changes how you run, "
+                    "get it checked by a professional.", "bad")
+        head, tone = "Listen to your body", "bad"
+    elif feel == "rough":
+        add("feel", "Rough days happen. Prioritise sleep, food and water today; one rough run says little about your fitness.")
+
+    # --- long runs: fuelling
+    if mins >= 75:
+        add("fuel", "Over 75 minutes: practise fuelling on runs this long, about a gel or sports drink every 30–45 minutes, "
+                    "so race day holds no surprises.")
+
+    # --- unplanned runs
+    if not w:
+        planned_today = any(x["date"] == r["date"] and x["category"] != "race" for x in plan["workouts"])
+        if planned_today:
+            add("extra", "An extra run on a workout day. Keep extras easy so they don't take away from your key sessions.")
+            head = "Bonus miles"
+        else:
+            add("extra", "A run on a rest day. An easy shake-out is fine, but rest days are when your body absorbs the training, "
+                         "so try not to skip them often.")
+            head = "Bonus miles"
+        if run_p:
+            easy = goal_paces(plan["vdot"], plan["goal"])["E"]
+            fast_s = pace_to_display(easy.fast, units)
+            if run_p < fast_s - 10:
+                add("pace", f"Quicker than your easy pace ({format_pace(fast_s)}). Extra runs should be gentle.", "warn")
+
+    # --- the week so far
+    wk = _week_of(state, _d(r["date"]))
+    week = None
+    if wk:
+        paces = _paces(state)
+        ws = [x for x in plan["workouts"] if x["week"] == wk["index"] and x["category"] != "race"]
+        planned = sum(_km(x, paces) for x in ws)
+        done = _week_done(state, wk)[0]
+        week = {"index": wk["index"], "done": _dist(done, units), "planned": _dist(planned, units)}
+
+    # --- what's next
+    nxt = sorted([x for x in plan["workouts"] if x["date"] > r["date"] and x["status"] == "planned"], key=lambda x: x["date"])
+    nxt_view, nxt_tip = None, None
+    if nxt:
+        n = nxt[0]
+        gap = (_d(n["date"]) - _d(r["date"])).days
+        nxt_view = {"id": n["id"], "date": n["date"], "title": nice_title(n["title"]), "category": n["category"],
+                    "distance": _workout_view(n, state)["distance"]}
+        if gap > 1:
+            nxt_tip = "Rest day next. Enjoy it: recovery is part of the plan."
+        elif n["category"] in HARD:
+            nxt_tip = "A workout is next. Easy evening, good sleep, and arrive fresh."
+        elif n["category"] == "long":
+            nxt_tip = "Long run next. Eat well tonight and get to bed early."
+        else:
+            nxt_tip = "Easy run next. Keep it truly easy."
+
+    return {"headline": head, "tone": tone, "points": points[:4], "week": week, "next": nxt_view, "next_tip": nxt_tip,
+            "units": units}

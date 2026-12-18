@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { api } from "../api";
+import { api, type RunInsights } from "../api";
 import { CheckInSheet } from "../components/CheckIn";
 import { Button, ErrorBox, Field, inputCls, Note, Screen, Spinner, Stat } from "../components/ui";
-import { CATEGORY_STYLE, FEEL_LABEL, fmtDay, paceVerdict } from "../format";
+import { CATEGORY_STYLE, FEEL_LABEL, fmtDay } from "../format";
 import { navigate } from "../router";
 import { useAsync } from "../useAsync";
 
@@ -12,6 +12,7 @@ export function RunSummary({ id }: { id: number }) {
   const run = runs.data?.find((r) => r.id === id) ?? null;
   const w = useAsync(() => (run?.workout_id ? api.workout(run.workout_id) : Promise.resolve(null)), [run?.workout_id]);
   const plan = useAsync(api.plan);
+  const coach = useAsync(() => api.insights(id), [id, run?.rpe, run?.feel]);
   const [checkOpen, setCheckOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const back = { label: "Runs", to: "/runs" };
@@ -58,12 +59,13 @@ export function RunSummary({ id }: { id: number }) {
               <span className="text-muted">Average heart rate</span><span><b className="tabular">{Math.round(run.avg_hr)}</b> bpm</span>
             </div>
           ) : null}
-          {(() => { const v = paceVerdict(cat, wk.main_pace, run.pace, u); return v ? <Note tone="thr">{v}</Note> : null; })()}
           {run.hit != null && (
             <Note tone={run.hit ? "accent" : "thr"}>{run.hit ? "On target. That counts toward faster paces." : "Off target this time. One session doesn't change your paces; a pattern does."}</Note>
           )}
         </section>
       )}
+
+      {coach.data && <CoachTake c={coach.data} />}
 
       {run.rpe ? (
         <div className="rounded-[14px] bg-surface p-4 flex justify-between items-center">
@@ -103,5 +105,47 @@ function Bar({ label, planned, done, unit }: { label: string; planned: number; d
         <div className="grow-x absolute inset-y-0 left-0 bg-accent rounded-full" style={{ width: `${(done / max) * 100}%` }} />
       </div>
     </div>
+  );
+}
+
+const ICON: Record<string, string> = { pace: "⏱", distance: "↔", effort: "♥", feel: "✚", fuel: "⚡", extra: "＋" };
+const TONE: Record<string, string> = { good: "text-good", warn: "text-thr-text", bad: "text-bad-text" };
+
+/** Pace's read of the run: a headline, a few specific points, the week so far and what's next. */
+function CoachTake({ c }: { c: RunInsights }) {
+  return (
+    <section aria-label="Coach's take" className="rounded-[14px] bg-surface p-4 space-y-3">
+      <div>
+        <p className="cap !text-accent-text">Coach's take</p>
+        <h2 className={`display text-[24px] mt-0.5 ${c.tone === "good" ? "" : TONE[c.tone]}`}>{c.headline}</h2>
+      </div>
+      {c.points.length > 0 && (
+        <ul className="space-y-2.5">
+          {c.points.map((p, i) => (
+            <li key={i} className="flex gap-2.5 text-[14px] leading-snug">
+              <span aria-hidden="true" className={`w-5 shrink-0 text-center font-black ${TONE[p.tone]}`}>{ICON[p.kind] ?? "•"}</span>
+              <span className="text-ink/90">{p.text}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {c.week && (
+        <div className="pt-1">
+          <div className="flex justify-between text-xs text-muted mb-1"><span>Week {c.week.index}</span><span>{c.week.done} of {c.week.planned} {c.units}</span></div>
+          <div className="h-2 rounded-full bg-raised overflow-hidden"><div className="grow-x h-full bg-accent rounded-full" style={{ width: `${Math.min(100, (c.week.done / Math.max(c.week.planned, 0.1)) * 100)}%` }} /></div>
+        </div>
+      )}
+      {c.next && (
+        <button onClick={() => navigate(`/workout/${c.next!.id}`)} className="w-full text-left rounded-xl bg-raised px-3.5 py-3 flex items-center gap-3">
+          <span className={`w-1 self-stretch rounded ${CATEGORY_STYLE[c.next.category].bar}`} />
+          <span className="flex-1 min-w-0">
+            <span className="block text-[11px] text-muted font-semibold uppercase tracking-wider">Next · {fmtDay(c.next.date, { weekday: "short", month: "short", day: "numeric" })}</span>
+            <span className="block text-[15px] font-semibold truncate">{c.next.title} · {c.next.distance} {c.units}</span>
+            {c.next_tip && <span className="block text-[13px] text-muted mt-0.5">{c.next_tip}</span>}
+          </span>
+          <span className="text-muted">›</span>
+        </button>
+      )}
+    </section>
   );
 }

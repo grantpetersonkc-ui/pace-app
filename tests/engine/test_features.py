@@ -263,3 +263,24 @@ def test_goal_preview_with_no_changes():
     assert pv["unchanged"] and "Nothing to change" in pv["notes"][0]["text"]
     pv2 = F.goal_preview(s, {"goal": "10k", "race_date": "2027-03-28"}, date(2026, 12, 23))
     assert not pv2["unchanged"]
+
+
+def test_run_insights_reads_the_run():
+    from datetime import date
+    from engine import features as F
+    s = _started_midweek()
+    # Saturday's long run: 5 mi, far quicker than easy pace, with pain logged
+    s = F.log_run(s, {"date": "2026-12-19", "distance": 5, "duration": "45:00", "rpe": 6, "feel": "pain"}, date(2026, 12, 19))["state"]
+    r = s["runs"][-1]
+    ins = F.run_insights(s, r["id"], date(2026, 12, 19))
+    kinds = {p["kind"] for p in ins["points"]}
+    assert ins["headline"] == "Listen to your body" and ins["tone"] == "bad"
+    assert {"pace", "feel"} <= kinds
+    assert ins["next"] and ins["next_tip"] and ins["week"]["done"] == 5
+    # an easy run in range reads as textbook
+    s = F.log_run(s, {"date": "2026-12-21", "distance": 4.5, "duration": "52:00", "rpe": 3}, date(2026, 12, 21))["state"]
+    ins2 = F.run_insights(s, s["runs"][-1]["id"], date(2026, 12, 21))
+    assert ins2["headline"] == "Textbook easy run" and ins2["tone"] == "good"
+    # a rest-day run is a bonus
+    s = F.log_run(s, {"date": "2026-12-22", "distance": 2, "duration": "24:00"}, date(2026, 12, 22))["state"]
+    assert F.run_insights(s, s["runs"][-1]["id"], date(2026, 12, 22))["headline"] == "Bonus miles"

@@ -4,6 +4,7 @@ import { api, type Plan, type Units } from "../api";
 import { addDays, CATEGORY_STYLE, fmtDay, GOAL_LABEL, isoDate, PHASE_LABEL, PHASE_STYLE } from "../format";
 import { setName } from "../prefs";
 import { Runner } from "../components/Runner";
+import { Welcome } from "./Welcome";
 import { Button, Choice, DayPicker, Field, inputCls, Segmented } from "../components/ui";
 
 type Goal = "5k" | "10k" | "half" | "marathon" | "maintenance";
@@ -26,6 +27,7 @@ const nextMondayLabel = () => {
 };
 
 export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
+  const [welcome, setWelcome] = useState(() => { try { return localStorage.getItem("pace-welcome") !== "1"; } catch { return true; } });
   const [step, setStepRaw] = useState(0);
   const stepAnim = useRef("pg-fade");
   const setStep = (n: number) => { stepAnim.current = n > step ? "pg-fwd" : "pg-back"; setStepRaw(n); window.scrollTo(0, 0); };
@@ -65,6 +67,7 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
     start_today: !isMonday && startToday,
   };
 
+  if (welcome) return <Welcome onDone={() => { try { localStorage.setItem("pace-welcome", "1"); } catch { /* private mode */ } setWelcome(false); }} />;
   if (generating) return <Generating body={body} onDone={onDone} onError={(m) => { setGenerating(false); setError(m); }} />;
 
   const titles = ["What are you training for?", "When can you run?", "Where's your fitness now?"];

@@ -143,6 +143,13 @@ export interface ScreenshotFields {
 export interface SwapOption { id: string; title: string; sub: string; distance: number }
 export interface EaseRow { date: string; was: string; now: string }
 export interface EaseResult { changes: EaseRow[]; back: string }
+export interface RunInsights {
+  headline: string; tone: "good" | "warn" | "bad";
+  points: { kind: string; tone: "good" | "warn" | "bad"; text: string }[];
+  week: { index: number; done: number; planned: number } | null;
+  next: { id: number; date: string; title: string; category: Category; distance: number } | null;
+  next_tip: string | null; units: Units;
+}
 export interface MissedView {
   workout: Workout; others: Workout[]; count: number; week_planned: number; week_without: number; can_run_today: boolean;
   repeat_warning: string | null; week: number | null;
@@ -245,6 +252,7 @@ export const api = {
   predictions: () => view<Prediction[]>("predictions"),
   changes: () => view<Change[]>("changes_view"),
   runs: () => view<Run[]>("runs_view"),
+  insights: (runId: number) => view<RunInsights>("run_insights", { run_id: runId, today: today() }),
   logRun: (run: RunInput) => mutate<LogResult>("log_run", { run, today: today() }, true),
   swapOptions: (id: number) => view<SwapOption[]>("swap_options", { workout_id: id }),
   swap: (id: number, option: string) => mutate<{ message: string }>("swap_workout", { workout_id: id, option, today: today() }, true),
@@ -281,5 +289,5 @@ export const api = {
       window.dispatchEvent(new Event("pace:changed"));
     }),
   exportState: () => loadState(),
-  reset: () => serial(async () => { clearAsyncCache(); saveState(null); window.dispatchEvent(new Event("pace:changed")); }),
+  reset: () => serial(async () => { clearAsyncCache(); try { localStorage.removeItem("pace-welcome"); } catch { /* ignore */ } saveState(null); window.dispatchEvent(new Event("pace:changed")); }),
 };

@@ -31,7 +31,7 @@ from . import adapter as A
 from . import guardrails as G
 from .models import GOAL_DISTANCE_M, Profile
 from .pace_calculator import vdot_from_race
-from .plan_generator import generate_plan, goal_paces
+from .plan_generator import INJURIES, care_for, generate_plan, goal_paces
 from .race_predictor import RACE_DISTANCES_M, predict
 from .screenshot_parser import parse_activity_text
 from .units import (format_duration, format_pace, from_display_distance, pace_to_display, parse_duration,
@@ -92,7 +92,34 @@ def _engine_profile(p: dict, vdot: float, start: date) -> Profile:
         vdot=vdot, runs_per_week=p["runs_per_week"], long_run_day=p["long_run_day"],
         rest_days=frozenset(p["rest_days"]), experience=p["experience"], race_date=_d(p.get("race_date")),
         plan_weeks=p.get("plan_weeks"), vdot_confidence=p.get("vdot_confidence", "high"), units=p["units"],
+        age=p.get("age"), injuries=frozenset(p.get("injuries") or ()), injured_now=bool(p.get("injured_now")),
     )
+
+
+def _about(body: dict) -> dict:
+    """Age, weight and injury history from a form; anything missing or odd is left out."""
+    out: dict = {}
+    if "age" in body:
+        try:
+            a = int(body["age"]) if body["age"] not in (None, "") else None
+        except (TypeError, ValueError):
+            raise AppError("Age should be a number")
+        if a is not None and not 13 <= a <= 100:
+            raise AppError("Age should be between 13 and 100")
+        out["age"] = a
+    if "weight_kg" in body:
+        try:
+            w = float(body["weight_kg"]) if body["weight_kg"] not in (None, "") else None
+        except (TypeError, ValueError):
+            raise AppError("Weight should be a number")
+        if w is not None and not 30 <= w <= 250:
+            raise AppError("That weight looks off")
+        out["weight_kg"] = round(w, 1) if w is not None else None
+    if "injuries" in body:
+        out["injuries"] = sorted(set(body.get("injuries") or ()) & set(INJURIES))
+    if "injured_now" in body:
+        out["injured_now"] = bool(body.get("injured_now"))
+    return out
 
 
 def _build_plan(state: dict, vdot: float, today: date, reason: str, start_today: bool = False) -> None:
@@ -154,7 +181,9 @@ def onboard(state: dict, body: dict, today: date) -> dict:
         "preferred_time": body.get("preferred_time", "early-morning"),
         "reference_distance_m": RACE_DISTANCES_M[fit.get("distance", "5k")], "reference_time_s": time_s,
         "vdot_confidence": "low" if fit.get("is_estimate") else "high",
+        "age": None, "weight_kg": None, "injuries": [], "injured_now": False,
     }
+    profile.update(_about(body))
     state["profile"] = profile
     state["plan"] = None
     try:
@@ -181,6 +210,7 @@ def regenerate(state: dict, changes: dict, today: date) -> dict:
             p[k] = changes[k]
     if changes.get("rest_days") is not None:
         p["rest_days"] = sorted(set(changes["rest_days"]))
+    p.update(_about(changes))
     if clear or p["goal"] == "maintenance":
         p["race_date"] = None
     if p["race_date"] is None and not p.get("plan_weeks"):
@@ -365,7 +395,16 @@ def plan_view(state: dict) -> dict:
             "start": plan["start"], "vdot": round(plan["vdot"], 1), "units": p["units"],
             # first day the plan applies: its first Monday, or the day it was made if that was mid-week
             "begins": max(plan["start"], plan.get("created") or plan["vdot_history"][0]["date"]),
-            "paces": paces_view(plan["vdot"], plan["goal"], p["units"]), "weeks": weeks}
+            "paces": paces_view(plan["vdot"], plan["goal"], p["units"]), "weeks": weeks,
+            "adjustments": _adjustments(p, plan)}
+
+
+def _adjustments(p: dict, plan: dict) -> list[str]:
+    """Plain-language list of how age and injury history shaped the plan."""
+    notes = list(care_for(_engine_profile(p, plan["vdot"], _d(plan["start"]))).notes)
+    if p["units"] == "km":
+        notes = [n.replace("1.5 mi", "2.5 km") for n in notes]
+    return notes
 
 
 def today_view(state: dict, today: date) -> dict:
@@ -424,7 +463,8 @@ def profile_view(state: dict) -> dict:
             "preferred_time": p["preferred_time"], "goal": p["goal"], "race_date": p["race_date"],
             "plan_weeks": p["plan_weeks"], "reference_distance_m": p["reference_distance_m"],
             "reference_time_s": p["reference_time_s"], "vdot_confidence": p["vdot_confidence"],
-            "goal_time_s": p.get("goal_time_s")}
+            "goal_time_s": p.get("goal_time_s"), "age": p.get("age"), "weight_kg": p.get("weight_kg"),
+            "injuries": p.get("injuries") or [], "injured_now": bool(p.get("injured_now"))}
 
 
 def predictions(state: dict) -> list[dict]:

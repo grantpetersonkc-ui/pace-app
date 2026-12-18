@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
 from . import guardrails as G
@@ -66,6 +66,65 @@ SECOND_ROTATION = {
     "maintenance": ["vo2_intervals", "reps"],
 }
 
+
+# ------------------------------------------------------------------ age & injury history
+
+INJURIES = ("shin", "knee", "achilles", "plantar", "hip", "stress_fracture", "back", "other")
+INJURY_LABEL = {"shin": "shin splints", "knee": "knee pain", "achilles": "Achilles or calf trouble",
+                "plantar": "plantar fasciitis", "hip": "hip or IT band trouble", "stress_fracture": "a stress fracture",
+                "back": "back pain", "other": "a past injury"}
+REENTRY_WEEKS = 2                 # injured now: this many easy-only weeks to start
+REENTRY_VOLUME = 0.8              # ...starting from this share of current mileage
+
+
+@dataclass(frozen=True)
+class Care:
+    """How the plan is softened for age and injury history. Every field can only make training gentler."""
+    max_increase: float = G.MAX_WEEKLY_INCREASE
+    cutback_every: int | None = None
+    long_step_km: float = LONG_STEP_KM
+    peak_factor: float = 1.0
+    avoid: frozenset[str] = frozenset()
+    easy_weeks: int = 0
+    start_factor: float = 1.0
+    notes: tuple[str, ...] = ()
+
+
+def care_for(p: Profile) -> Care:
+    inj = set(p.injuries) & set(INJURIES)
+    age = p.age or 0
+    notes: list[str] = []
+    inc, every, step, peak, avoid = G.MAX_WEEKLY_INCREASE, None, LONG_STEP_KM, 1.0, set()
+    if age >= 50 or inj:
+        inc, step = 0.07, mi_to_km(1.5)
+        why = ("of your age and injury history" if age >= 50 and inj
+               else "you're 50+" if age >= 50 else "of your injury history")
+        notes.append(f"Mileage grows at most 7% a week (not 10%) and long runs by 1.5 mi at a time, because {why}.")
+    if age >= 50 or len(inj) >= 2:
+        every = 3
+        notes.append("A lighter recovery week every 3rd week instead of every 4th.")
+    if age >= 60:
+        peak *= 0.9
+    if "stress_fracture" in inj:
+        peak *= 0.9
+    if peak < 1.0:
+        notes.append("Your top weekly mileage is capped 10% lower to protect your bones and joints.")
+    if inj & {"achilles", "plantar"}:
+        avoid.add("hills")
+        notes.append("No hill repeats (they load the calf, Achilles and foot); progression runs instead.")
+    if inj & {"shin", "stress_fracture"}:
+        avoid.add("reps")
+        notes.append("No short, very fast reps (hard on shins); cruise intervals instead.")
+    easy_weeks, start = 0, 1.0
+    if p.injured_now:
+        easy_weeks, start = REENTRY_WEEKS, REENTRY_VOLUME
+        notes.append(f"You said you're sore or injured now: the first {REENTRY_WEEKS} weeks are easy runs only at "
+                     f"{round(REENTRY_VOLUME * 100)}% of your current mileage before the plan builds. "
+                     "If it hurts to run, get it checked first.")
+    return Care(inc, every, step, peak, frozenset(avoid), easy_weeks, start, tuple(notes))
+
+
+SUBSTITUTE = {"hills": "progression", "reps": "cruise_intervals"}
 
 # ------------------------------------------------------------------ helpers
 
@@ -160,9 +219,9 @@ def phase_list(goal: str, n: int) -> list[str]:
     return ["base"] * base + ["build"] * build + ["peak"] * peak + ["taper"] * t
 
 
-def cutback_weeks(phases: list[str], experience: str) -> set[int]:
+def cutback_weeks(phases: list[str], experience: str, every: int | None = None) -> set[int]:
     """1-based week indices that are cutback weeks."""
-    k = 3 if experience == "beginner" else 4
+    k = every or (3 if experience == "beginner" else 4)
     out = set()
     for i in range(k, len(phases) + 1, k):
         ph = phases[i - 1]
@@ -234,6 +293,7 @@ class _Builder:
         self.lib = library
         self.paces = goal_paces(p.vdot, p.goal)
         self.avail = [d for d in range(7) if d not in p.rest_days]
+        self.care = care_for(p)
         self.has_long = not (p.experience == "beginner" and p.runs_per_week == 2)
         self.allowed: dict[int, float] = {}
 
@@ -283,7 +343,7 @@ class _Builder:
         runs = p.runs_per_week
 
         # how many quality sessions
-        if phase == "reentry":
+        if phase == "reentry" or idx <= self.care.easy_weeks:
             q = 0
         elif phase == "taper":
             q = 1 if runs >= 3 else 0
@@ -322,7 +382,7 @@ class _Builder:
             if runs == 2 and p.experience != "beginner":
                 frac = 0.5
             long_km = min(target * frac, self.long_cap())
-            step_cap = (prev_long + LONG_STEP_KM) if prev_long is not None else \
+            step_cap = (prev_long + self.care.long_step_km) if prev_long is not None else \
                 max(p.longest_run_km + LONG_FIRST_STEP_KM, MIN_RUN_KM * 2)
             if not cutback and phase != "taper":
                 long_km = min(long_km, step_cap)
@@ -432,13 +492,17 @@ class _Builder:
         if time_trial:
             return ["time_trial"]
         goal = self.p.goal
+        swap = lambda t: SUBSTITUTE[t] if t in self.care.avoid else t  # noqa: E731
         if n == 1:
             table = SINGLE_ROTATION.get(phase if phase != "maintain" else "build", {})
             ids = table.get(goal) or table.get("*") or SINGLE_ROTATION["build"]["maintenance"]
-            return [ids[rot % len(ids)]]
+            return [swap(ids[rot % len(ids)])]
         first = THRESHOLD_ROTATION[rot % len(THRESHOLD_ROTATION)]
         second_list = SECOND_ROTATION[goal]
-        return [first, second_list[rot % len(second_list)]]
+        second = swap(second_list[rot % len(second_list)])
+        if second == first:
+            second = "tempo" if first != "tempo" else "progression"
+        return [swap(first), second]
 
     def fit(self, wk: Week, allowed: float) -> None:
         """Trim the week until it satisfies volume and intensity guardrails."""
@@ -544,9 +608,10 @@ def generate_plan(p: Profile, library: dict[str, Template] | None = None) -> Pla
     lib = library or load_library()
     start, n, race_date = plan_window(p)
     phases = phase_list(p.goal, n)
-    cutbacks = cutback_weeks(phases, p.experience)
     b = _Builder(p, lib)
-    peak = peak_target_km(p)
+    care = b.care
+    cutbacks = cutback_weeks(phases, p.experience, care.cutback_every)
+    peak = max(p.weekly_km, peak_target_km(p) * care.peak_factor) if p.goal != "maintenance" else peak_target_km(p)
     weeks: list[Week] = []
     prev_long: float | None = None
     rotation = 0
@@ -556,7 +621,7 @@ def generate_plan(p: Profile, library: dict[str, Template] | None = None) -> Pla
         ph = phases[i - 1]
         wk_start = start + timedelta(weeks=i - 1)
         ref = G.reference_volume(weeks, p.weekly_km)
-        allowed = G.allowed_volume(ref)
+        allowed = G.allowed_volume(ref, care.max_increase)
         cut = i in cutbacks
         if ph == "taper":
             peak_actual = max((w.actual_km for w in weeks if w.is_full), default=p.weekly_km)
@@ -566,7 +631,9 @@ def generate_plan(p: Profile, library: dict[str, Template] | None = None) -> Pla
         elif cut:
             target = ref * CUTBACK_FACTOR
         elif i == 1:
-            target = min(p.weekly_km, allowed)
+            target = min(p.weekly_km * care.start_factor, allowed)
+        elif i <= care.easy_weeks:
+            target = min(p.weekly_km * care.start_factor, allowed)
         else:
             desired = p.weekly_km if p.goal == "maintenance" else max(peak, ref)
             target = min(allowed, desired)

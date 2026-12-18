@@ -49,9 +49,9 @@ class Violation:
         return f"[{self.rule}] week {self.week}: {self.detail}"
 
 
-def allowed_volume(reference_km: float) -> float:
-    """Maximum volume for a full week given the reference volume."""
-    cap = reference_km * (1 + MAX_WEEKLY_INCREASE)
+def allowed_volume(reference_km: float, max_increase: float = MAX_WEEKLY_INCREASE) -> float:
+    """Maximum volume for a full week given the reference volume (max_increase can only be stricter)."""
+    cap = reference_km * (1 + min(max_increase, MAX_WEEKLY_INCREASE))
     if reference_km < ABS_CAP_BELOW_KM:
         cap = min(cap, reference_km + ABS_INCREASE_CAP_KM)
     return cap

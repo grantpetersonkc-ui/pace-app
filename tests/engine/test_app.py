@@ -260,3 +260,25 @@ def test_migrate():
     with pytest.raises(App.AppError):
         App.profile_view(App.empty_state())
     assert App.defaults()["long_run_day"] == 5
+
+
+def test_about_you_saved_and_shapes_plan():
+    s = App.onboard(App.empty_state(), dict(ONBOARD, age=56, weight_kg="72.4", injuries=["achilles", "bogus"],
+                                            injured_now=False), TODAY)
+    prof = App.profile_view(s)
+    assert prof["age"] == 56 and prof["weight_kg"] == 72.4 and prof["injuries"] == ["achilles"]
+    notes = App.plan_view(s)["adjustments"]
+    assert any("7%" in n for n in notes) and any("hill" in n.lower() for n in notes)
+    assert all(w["template_id"] != "hills" for w in s["plan"]["workouts"])
+    # nothing filled in: no adjustments
+    assert App.plan_view(App.onboard(App.empty_state(), ONBOARD, TODAY))["adjustments"] == []
+
+
+def test_about_you_editable_and_validated(state):
+    s = App.regenerate(state, {"injured_now": True}, TODAY)
+    assert App.profile_view(s)["injured_now"] is True
+    assert any("checked" in n for n in App.plan_view(s)["adjustments"])
+    with pytest.raises(App.AppError):
+        App.regenerate(state, {"age": 7}, TODAY)
+    with pytest.raises(App.AppError):
+        App.regenerate(state, {"weight_kg": "heavy"}, TODAY)

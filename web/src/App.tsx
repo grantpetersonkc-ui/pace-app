@@ -27,10 +27,11 @@ import { applyAutoTheme, setTourPending } from "./prefs";
 import { back, isMorphing, navDirection, navigate, scrollToTop, usePath } from "./router";
 import { requestPersistence } from "./storage";
 import { Debug } from "./pages/Debug";
+import { AboutYou } from "./pages/AboutYou";
 import { PaceLoader } from "./components/PaceLoader";
 
 const TAB_ROOTS = ["/", "/plan", "/progress", "/settings"];
-const NO_TABS = /^\/(workout|swap|run|recap|load|race|goal|shoes|install|ease|missed|levels|debug)\b/;
+const NO_TABS = /^\/(workout|swap|run|recap|load|race|goal|shoes|install|ease|missed|levels|debug|about)\b/;
 
 export default function App() {
   const path = usePath();
@@ -102,6 +103,7 @@ export default function App() {
   else if (path === "/race") page = <RacePlan />;
   else if (path === "/race/result") page = <RaceResult />;
   else if (path === "/goal") page = <EditGoal />;
+  else if (path === "/about") page = <AboutYou />;
   else if (path === "/shoes") page = <Shoes />;
   else if (path === "/install") page = <Install />;
   else if (path === "/levels") page = <Levels />;

@@ -207,7 +207,7 @@ function EditRunSheet({ run, units, open, onClose }: { run: Run; units: string; 
       <div className="space-y-4">
         <Field label="Date"><input type="date" className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         <Field label={`Distance (${units})`}><input inputMode="decimal" className={inputCls} value={distance} onChange={(e) => setDistance(e.target.value)} /></Field>
-        <Field group label="Time"><TimeWheel label="Run time" value={duration} onChange={setDuration} /></Field>
+        <Field group label="Time"><TimeWheel label="Run time" rows={3} value={duration} onChange={setDuration} /></Field>
         <Field label="Avg heart rate (optional)"><input inputMode="numeric" className={inputCls} placeholder="bpm" value={hr} onChange={(e) => setHr(e.target.value)} /></Field>
         <p className="text-xs text-muted">Saving re-matches the run to your plan. Your check-in and shoe stay.</p>
         {error && <p className="text-sm text-bad-text">{error}</p>}

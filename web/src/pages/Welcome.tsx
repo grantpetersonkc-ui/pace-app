@@ -63,14 +63,14 @@ export function Welcome({ onDone }: { onDone: () => void }) {
 
       <div key={i} className="relative h-full flex flex-col justify-center px-7 pt-safe pb-safe">
         <div className="welcome-art flex justify-center mb-8 min-h-[200px] items-end">{S.art}</div>
-        <p className="welcome-in cap !text-[#FF5A1F]" style={{ animationDelay: ".15s" }}>{S.kicker}</p>
-        <h1 className="welcome-in display font-black leading-[0.9] mt-2 text-[52px]" style={{ animationDelay: ".25s" }}>{S.title}</h1>
-        <p className="welcome-in text-[17px] text-white/75 leading-snug mt-4 max-w-[22rem]" style={{ animationDelay: ".45s" }}>{S.body}</p>
+        <p className="welcome-in cap !text-[#FF5A1F]" style={{ animationDelay: "0s" }}>{S.kicker}</p>
+        <h1 className="welcome-in display font-black leading-[0.9] mt-2 text-[52px]" style={{ animationDelay: ".05s" }}>{S.title}</h1>
+        <p className="welcome-in text-[17px] text-white/75 leading-snug mt-4 max-w-[22rem]" style={{ animationDelay: ".15s" }}>{S.body}</p>
       </div>
 
       {i === last && (
         <div className="absolute inset-x-0 bottom-0 z-20 px-6 pb-safe">
-          <div className="welcome-in pb-6" style={{ animationDelay: ".7s" }}>
+          <div className="welcome-in pb-6" style={{ animationDelay: ".3s" }}>
             <button onClick={onDone} className="welcome-cta w-full min-h-[56px] rounded-xl bg-[#FF5A1F] text-black display text-[24px]">Let's build your plan</button>
           </div>
         </div>
@@ -134,7 +134,7 @@ const SLIDES: { kicker: string; title: React.ReactNode; body: string; glow: stri
         {["M", "T", "W", "T", "F", "S", "S"].map((d, k) => (
           <div key={k} className="flex flex-col items-center gap-2">
             <span className="text-[13px] text-white/50 font-bold">{d}</span>
-            <span className={`welcome-day h-11 w-11 rounded-full flex items-center justify-center ${[0, 2, 3, 5].includes(k) ? "bg-white/10" : ""}`} style={{ animationDelay: `${0.25 + k * 0.12}s` }}>
+            <span className={`welcome-day h-11 w-11 rounded-full flex items-center justify-center ${[0, 2, 3, 5].includes(k) ? "bg-white/10" : ""}`} style={{ animationDelay: `${0.1 + k * 0.08}s` }}>
               {[0, 2, 3, 5].includes(k) && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3DDC84" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>}
             </span>
           </div>

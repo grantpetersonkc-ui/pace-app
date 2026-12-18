@@ -181,7 +181,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <div className={`fixed inset-0 z-50 flex items-end ${closing ? "sheet-closing" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
       <button aria-label="Close" className="sheet-backdrop no-press absolute inset-0 bg-black/70" onClick={onClose} style={{ opacity: dragY ? Math.max(0.2, 1 - dragY / 400) : undefined }} />
-      <div className="sheet-panel relative w-full max-w-xl mx-auto rounded-t-3xl bg-bg border-t border-line pb-safe max-h-[88dvh] overflow-y-auto"
+      <div className="sheet-panel relative w-full max-w-xl mx-auto rounded-t-3xl bg-bg border-t border-line pb-safe max-h-[88dvh] overflow-y-auto overflow-x-hidden overscroll-contain [touch-action:pan-y]"
         style={{ transform: dragY ? `translateY(${dragY}px)` : undefined, transition: start.current == null && !closing ? "transform .25s cubic-bezier(.2,.8,.2,1)" : "none", ["--drag" as string]: `${dragY}px` }}>
         <div className="sticky top-0 z-10 bg-bg pt-3 pb-2 px-5 border-b border-line select-none cursor-grab" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{ touchAction: "none" }}>
           <div className="mx-auto h-1 w-10 rounded-full bg-line mb-3" />

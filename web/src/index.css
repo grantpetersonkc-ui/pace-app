@@ -47,6 +47,9 @@ body { min-height: 100lvh; }
 body { -webkit-font-smoothing: antialiased; margin: 0; }
 .display { font-family: var(--font-display); font-style: italic; font-weight: 800; text-transform: uppercase; line-height: 1; }
 .cap { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+/* iPhone draws date fields wider than their box (and centres the text): keep them inside it */
+input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .pt-safe { padding-top: max(env(safe-area-inset-top), 1rem); }
 /* iOS 26+ draws a soft blur under the status bar of Home Screen apps; it's strongest right under the status bar
    and fades out ~46pt below. Web apps can't turn it off. Start content in its faint tail: mostly sharp, little dead space. */

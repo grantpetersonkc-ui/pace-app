@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type React from "react";
 import type { Plan, SeriesWeek, Workout } from "../api";
 import { addDays, CATEGORY_STYLE, DAYS, parseDate } from "../format";
@@ -15,6 +15,21 @@ export function WeekCalendar({ plan, series, today, selected, onSelect, left, ri
   const [anim, setAnim] = useState("");
   const [pick, setPick] = useState(false);
   const swipe = useRef<{ x: number; y: number } | null>(null);
+  // the orange pill slides between days instead of jumping
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [pill, setPill] = useState<{ x: number; y: number; slide: boolean } | null>(null);
+  const pillWeek = useRef("");
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    const el = grid?.querySelector<HTMLElement>(`[data-day="${selected}"]`);
+    if (!el || !grid) { setPill(null); pillWeek.current = ""; return; }
+    const g = grid.getBoundingClientRect(), r = el.getBoundingClientRect();
+    // slide within a week; on a new week it just appears with the new row
+    setPill({ x: r.left - g.left, y: r.top - g.top, slide: pillWeek.current === weekStart });
+    pillWeek.current = weekStart;
+  }, [selected, weekStart]);
+  // a day that just got done: its dot pops into a check
+  const prevDone = useRef<Set<string> | null>(null);
   useEffect(() => {
     const m = mondayOf(selected);
     setWeekStart((cur) => { if (cur !== m) setAnim(m > cur ? "wk-next" : "wk-prev"); return m; });
@@ -51,6 +66,9 @@ export function WeekCalendar({ plan, series, today, selected, onSelect, left, ri
     const iso = addDays(weekStart, i);
     return { i, iso, w: wk?.workouts.find((x) => x.date === iso) ?? plan?.weeks.flatMap((x) => x.workouts).find((x) => x.date === iso) };
   });
+  const doneNow = new Set(days.filter(({ iso, w }) => (w && (w.status === "completed" || w.status === "partial")) || (!w && runDays?.has(iso))).map((x) => x.iso));
+  const justDone = new Set(prevDone.current ? [...doneNow].filter((x) => !prevDone.current!.has(x)) : []);
+  useEffect(() => { prevDone.current = doneNow; });
   const label = wk ? `Week ${wk.index}` : firstStart && weekStart < firstStart ? "Before plan" : "This week";
 
   return (
@@ -66,7 +84,11 @@ export function WeekCalendar({ plan, series, today, selected, onSelect, left, ri
       </div>
 
       <div onPointerDown={down} onPointerUp={up} onPointerCancel={() => { swipe.current = null; }} style={{ touchAction: "pan-y" }} className="pb-2 select-none">
-        <div key={weekStart} data-tour="days" className={`grid grid-cols-7 ${anim}`}>
+        <div key={weekStart} ref={gridRef} data-tour="days" className={`relative grid grid-cols-7 ${anim}`}>
+          {pill && (
+            <span aria-hidden="true" className={`absolute left-0 top-0 h-8 w-8 rounded-full bg-accent ${pill.slide ? "transition-transform duration-300 ease-[cubic-bezier(.3,1.3,.5,1)]" : ""}`}
+              style={{ transform: `translate(${pill.x}px, ${pill.y}px)` }} />
+          )}
           {days.map(({ i, iso, w }) => {
             const isSel = iso === selected, isToday = iso === today;
             const done = w && (w.status === "completed" || w.status === "partial");
@@ -74,16 +96,16 @@ export function WeekCalendar({ plan, series, today, selected, onSelect, left, ri
               <button key={iso} onClick={() => onSelect(iso)} className="no-press flex flex-col items-center gap-1 pt-0.5"
                 aria-label={`${parseDate(iso).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}: ${w ? w.title : "rest"}`} aria-pressed={isSel}>
                 <span className={`text-[11px] font-semibold ${isToday ? "text-accent-text" : "text-muted"}`}>{DAYS[i]}</span>
-                <span className={`h-8 w-8 rounded-full flex items-center justify-center text-[15px] font-bold tabular transition-all duration-300
-                  ${isSel ? "bg-accent text-black" : isToday ? "ring-2 ring-accent text-ink" : iso < today ? "text-muted" : "text-ink"}`}>
+                <span data-day={iso} className={`relative h-8 w-8 rounded-full flex items-center justify-center text-[15px] font-bold tabular transition-colors duration-300
+                  ${isSel ? (pill ? "text-black" : "bg-accent text-black") : isToday ? "ring-2 ring-accent text-ink" : iso < today ? "text-muted" : "text-ink"}`}>
                   {parseDate(iso).getDate()}
                 </span>
                 <span className="h-2 flex items-center justify-center">
-                  {w ? (done ? <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="text-good"><path d="M20 6 9 17l-5-5" /></svg>
+                  {w ? (done ? <svg aria-hidden="true" key={justDone.has(iso) ? "new" : "old"} className={`text-good ${justDone.has(iso) ? "pop" : ""}`} width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
                     : w.status === "missed" ? <span className="h-1.5 w-1.5 rounded-full bg-bad" />
                     : w.status === "skipped" ? <span className="h-1.5 w-1.5 rounded-full border border-dim" />
                     : <span className={`h-1.5 w-1.5 rounded-full ${CATEGORY_STYLE[w.category].bar}`} />)
-                    : runDays?.has(iso) ? <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" className="text-good"><path d="M20 6 9 17l-5-5" /></svg> : null}
+                    : runDays?.has(iso) ? <svg aria-hidden="true" className={`text-good ${justDone.has(iso) ? "pop" : ""}`} width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg> : null}
                 </span>
               </button>
             );

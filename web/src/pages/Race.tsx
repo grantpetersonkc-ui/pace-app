@@ -93,7 +93,7 @@ export function RaceResult() {
           </Field>
           <Field group label="Finish time"><TimeWheel label="Finish time" value={time} onChange={setTime} /></Field>
           {error && <p className="text-sm text-bad-text">{error}</p>}
-          <Button className="w-full" disabled={!hasTime(time) || busy} onClick={save}>Save result</Button>
+          <Button className="w-full" loading={busy} disabled={!hasTime(time) || busy} onClick={save}>Save result</Button>
           <p className="text-sm text-muted">A result resets your training paces straight away.</p>
         </>
       ) : (
@@ -116,7 +116,7 @@ export function RaceResult() {
             ))}
           </div>
           {error && <p className="text-sm text-bad-text">{error}</p>}
-          <Button className="w-full" disabled={busy} onClick={go}>Build my next plan</Button>
+          <Button className="w-full" loading={busy} disabled={busy} onClick={go}>Build my next plan</Button>
           <Button kind="ghost" className="w-full" onClick={() => navigate("/", true)}>Not now</Button>
         </>
       )}

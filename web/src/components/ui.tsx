@@ -1,16 +1,44 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type React from "react";
-import { back as goBack, navigate } from "../router";
+import { backMorph as goBack, navigate } from "../router";
 
-export function Screen({ title, cap, back, right, children, tabs = true }: {
+export function Screen({ title, cap, back, right, children, tabs = true, barTitle }: {
   title?: ReactNode; cap?: ReactNode; back?: { label: string; to: string }; right?: ReactNode; children: ReactNode; tabs?: boolean;
+  /** title for the slim bar when the page draws its own big heading */
+  barTitle?: ReactNode;
 }) {
+  const mainRef = useRef<HTMLElement>(null);
+  const slim = title ?? barTitle;
+  // the big title shrinks into a slim bar once it scrolls out of view, like iOS
+  const headRef = useRef<HTMLElement>(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const el = headRef.current ?? mainRef.current?.querySelector("h1");
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setCompact(!e.isIntersecting && e.boundingClientRect.top < 0), { threshold: 0 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [title, barTitle]);
   return (
     <div className={`min-h-dvh pl-safe pr-safe ${tabs ? "pb-20" : "pb-8"}`}>
-      <main className="px-5 pt-safe max-w-xl mx-auto space-y-4 stagger">
+      {slim && (
+        <div aria-hidden={!compact} className={`fixed top-0 inset-x-0 z-30 transition-all duration-200 ease-out ${compact ? "opacity-100" : "opacity-0 -translate-y-1 pointer-events-none"}`}>
+          <div className="bg-bg/85 backdrop-blur-xl border-b border-line pt-safe">
+            <div className="relative max-w-xl mx-auto h-11 px-2 flex items-center">
+              {back && (
+                <button type="button" tabIndex={compact ? 0 : -1} onClick={() => goBack(back.to)} className="no-press relative z-[1] inline-flex items-center gap-0.5 min-h-10 px-1 text-[15px] text-accent-text">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m15 6-6 6 6 6" /></svg>{back.label}
+                </button>
+              )}
+              <span className="absolute inset-x-0 text-center display text-[18px] truncate px-24 pointer-events-none">{slim}</span>
+            </div>
+          </div>
+        </div>
+      )}
+      <main ref={mainRef} className="px-5 pt-safe max-w-xl mx-auto space-y-4 stagger">
         {back && <BackLink {...back} />}
         {(title || cap || right) && (
-          <header className={`flex items-end justify-between gap-3 ${back ? "" : "pt-6"}`}>
+          <header ref={headRef} className={`flex items-end justify-between gap-3 ${back ? "" : "pt-6"}`}>
             <div className="min-w-0">
               {cap && <p className="cap">{cap}</p>}
               {title && <h1 className="display text-[38px] font-black mt-1">{title}</h1>}
@@ -49,9 +77,9 @@ export function Card({ children, className = "", onClick, label }: { children: R
     : <div className={cls}>{children}</div>;
 }
 
-export function Button({ children, onClick, kind = "primary", disabled, type = "button", className = "" }: {
+export function Button({ children, onClick, kind = "primary", disabled, type = "button", className = "", loading = false }: {
   children: ReactNode; onClick?: () => void; kind?: "primary" | "secondary" | "ghost" | "danger";
-  disabled?: boolean; type?: "button" | "submit"; className?: string;
+  disabled?: boolean; type?: "button" | "submit"; className?: string; loading?: boolean;
 }) {
   const styles = {
     primary: "bg-accent text-white display text-[22px] tracking-wide min-h-[52px]",
@@ -60,8 +88,9 @@ export function Button({ children, onClick, kind = "primary", disabled, type = "
     danger: "bg-bad-tint text-bad-text border border-bad/40 font-semibold min-h-11",
   }[kind];
   return (
-    <button type={type} onClick={onClick} disabled={disabled}
-      className={`px-4 rounded-[10px] flex items-center justify-center gap-2 ${styles} disabled:opacity-40 active:scale-[0.98] transition ${className}`}>
+    <button type={type} onClick={onClick} disabled={disabled || loading} aria-busy={loading || undefined}
+      className={`px-4 rounded-[10px] flex items-center justify-center gap-2 ${styles} ${loading ? "disabled:opacity-90" : "disabled:opacity-40"} active:scale-[0.98] transition ${className}`}>
+      {loading && <span aria-hidden="true" className="h-[18px] w-[18px] rounded-full border-[2.5px] border-current border-t-transparent animate-spin" />}
       {children}
     </button>
   );
@@ -72,11 +101,40 @@ export function Chip({ children, onClick, className = "" }: { children: ReactNod
   return onClick ? <button type="button" onClick={onClick} className={cls}>{children}</button> : <span className={cls}>{children}</span>;
 }
 
-export function Spinner({ label }: { label?: string }) {
+/** Loading placeholder: shimmering shapes of a screen (or a small spinner when inline). */
+export function Spinner({ label, inline = false }: { label?: string; inline?: boolean }) {
+  if (inline) return (
+    <div className="flex justify-center py-6 spin-delay" role="status" aria-label={label ?? "Loading"}>
+      <div className="h-6 w-6 rounded-full border-[3px] border-line border-t-accent animate-spin" />
+    </div>
+  );
   return (
-    <div className="flex flex-col items-center gap-3 py-16 spin-delay" role="status">
-      <div className="h-7 w-7 rounded-full border-[3px] border-line border-t-accent animate-spin" />
-      {label && <p className="text-sm text-muted">{label}</p>}
+    <div className="space-y-3 pt-2 spin-delay" role="status" aria-label={label ?? "Loading"}>
+      <div className="skel h-28 rounded-2xl" />
+      <div className="skel h-16 rounded-xl" />
+      <div className="grid grid-cols-3 gap-2"><div className="skel h-16 rounded-xl" /><div className="skel h-16 rounded-xl" /><div className="skel h-16 rounded-xl" /></div>
+      <div className="skel h-12 rounded-xl" />
+      <div className="skel h-12 rounded-xl w-4/5" />
+    </div>
+  );
+}
+
+/** Shows and hides its children by smoothly growing and collapsing their height. */
+export function Presence({ show, children }: { show: boolean; children: ReactNode }) {
+  const last = useRef<ReactNode>(children);
+  if (show) last.current = children;
+  const [open, setOpen] = useState(show);
+  const [mounted, setMounted] = useState(show);
+  useEffect(() => {
+    if (show) { setMounted(true); const r = requestAnimationFrame(() => setOpen(true)); return () => cancelAnimationFrame(r); }
+    setOpen(false);
+    const t = window.setTimeout(() => setMounted(false), 320);
+    return () => window.clearTimeout(t);
+  }, [show]);
+  if (!mounted) return null;
+  return (
+    <div className="grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(.2,.8,.2,1)]" style={{ gridTemplateRows: open ? "1fr" : "0fr", opacity: open ? 1 : 0 }}>
+      <div className="overflow-hidden min-h-0">{show ? children : last.current}</div>
     </div>
   );
 }

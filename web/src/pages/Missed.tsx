@@ -50,7 +50,7 @@ export function Missed() {
       {x.repeat_warning ? <Note tone="thr">{x.repeat_warning}</Note>
         : <p className="text-sm text-muted">One missed run is fine. Miss two or more in a week and next week repeats this week's mileage.</p>}
       {error && <p className="text-sm text-bad-text">{error}</p>}
-      <Button className="w-full" disabled={busy} onClick={go}>{pick === "skip" ? (x.count > 1 ? "Skip them and keep going" : "Skip and keep going") : "Move to today"}</Button>
+      <Button className="w-full" loading={busy} disabled={busy} onClick={go}>{pick === "skip" ? (x.count > 1 ? "Skip them and keep going" : "Skip and keep going") : "Move to today"}</Button>
     </Screen>
   );
 }

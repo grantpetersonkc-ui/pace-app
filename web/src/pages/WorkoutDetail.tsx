@@ -33,7 +33,8 @@ export function WorkoutDetail({ id }: { id: number }) {
   const effort = x.category === "quality" ? "hard effort" : x.category === "long" ? "steady, easy" : x.category === "race" ? "race day" : "easy effort";
 
   return (
-    <Screen back={back} tabs>
+    <Screen back={back} tabs barTitle={x.title}>
+      <div data-vt="hero" style={{ viewTransitionName: "hero" }} className="space-y-4">
       <div className="flex justify-between items-center -mt-2">
         <p className={`cap ${CATEGORY_STYLE[x.category].text}`}>{CATEGORY_STYLE[x.category].label}{x.treadmill ? " · treadmill" : ""}</p>
         <p className="text-[13px] text-muted">{fmtDay(x.date)}</p>
@@ -42,6 +43,7 @@ export function WorkoutDetail({ id }: { id: number }) {
         <h1 className="display text-[34px] font-black">{x.title}</h1>
         <p className="text-[15px] text-ink/80 mt-1.5">{x.distance} {u} · about {mins} min · {effort}</p>
       </header>
+      </div>
       {x.steps && <Shape steps={x.steps} minutes={mins} label={`Workout shape for ${x.title}`} />}
       {x.main_pace && x.treadmill && <Note tone="thr">Treadmill: {x.main_pace.label.toLowerCase()} is {speedFromPace(x.main_pace.slow, u).split(" ")[0]}–{speedFromPace(x.main_pace.fast, u)}. Set a 1% incline.</Note>}
 

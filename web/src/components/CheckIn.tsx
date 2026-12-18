@@ -47,7 +47,7 @@ export function CheckInSheet({ run, open, onClose }: { run: Run | null; open: bo
           </Field>
           {feel === "pain" && <Note tone="bad">Pain is noted and keeps your paces from going up. If it's still there tomorrow, use Not feeling 100% on today's workout.</Note>}
           {error && <p className="text-sm text-bad-text">{error}</p>}
-          <Button className="w-full" disabled={rpe == null || !feel || busy} onClick={save}>Save check-in</Button>
+          <Button className="w-full" loading={busy} disabled={rpe == null || !feel || busy} onClick={save}>Save check-in</Button>
         </div>
       )}
     </Sheet>

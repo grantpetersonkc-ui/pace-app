@@ -48,3 +48,27 @@ export function back(fallback = "/") {
   if (window.history.length > 1) { dir = "back"; window.history.back(); }
   else { navigate(fallback, true); dir = "back"; }
 }
+
+/** Navigate with the tapped element morphing into its counterpart on the next screen (both carry the same
+ *  data-vt name). Phones without View Transitions, or with Reduce Motion on, get the normal slide. */
+let morphing = false;
+export const isMorphing = () => morphing;
+type VTDoc = Document & { startViewTransition?: (cb: () => Promise<void>) => { finished: Promise<void> } };
+const canMorph = () => !!(document as VTDoc).startViewTransition && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+function morph(change: () => void, waitFor?: string) {
+  const d = document as VTDoc;
+  if (!canMorph()) { change(); return; }
+  morphing = true;
+  const vt = d.startViewTransition!(() => new Promise<void>((resolve) => {
+    change();
+    const t0 = performance.now();
+    const wait = () => {
+      const ready = waitFor ? document.querySelector(`[data-vt="${waitFor}"]`) : performance.now() - t0 > 60;
+      if (ready || performance.now() - t0 > 450) resolve(); else requestAnimationFrame(wait);
+    };
+    requestAnimationFrame(wait);
+  }));
+  vt.finished.finally(() => { morphing = false; });
+}
+export function navigateMorph(to: string, name: string) { morph(() => navigate(to), name); }
+export function backMorph(fallback = "/") { morph(() => back(fallback)); }

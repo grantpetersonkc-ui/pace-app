@@ -104,7 +104,7 @@ function ScheduleSheet({ open, profile, onClose }: { open: boolean; profile: Pro
         <Field group label="Long run day"><DayPicker value={[longDay]} tone="long" onToggle={(d) => { setLongDay(d); if (!days.includes(d)) setDays([...days, d].sort()); }} /></Field>
         <Note tone="thr">Saving rebuilds upcoming workouts from next Monday.</Note>
         {error && <p className="text-sm text-bad-text">{error}</p>}
-        <Button className="w-full" disabled={busy || days.length < runs} onClick={save}>Save and rebuild plan</Button>
+        <Button className="w-full" loading={busy} disabled={busy || days.length < runs} onClick={save}>Save and rebuild plan</Button>
       </div>
     </Sheet>
   );

@@ -173,3 +173,27 @@ button:active:not(:disabled) { transform: scale(.97); }
 @keyframes tape-r { 0% { transform: none; } 40% { transform: none; } 100% { transform: rotate(24deg) scaleX(.55); opacity: .85; } }
 @keyframes confetti { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 120px)) rotate(var(--r)); } }
 @keyframes welcome-cta { 0%,100% { box-shadow: 0 0 0 0 rgba(255,90,31,.55); } 50% { box-shadow: 0 0 0 10px rgba(255,90,31,0); } }
+
+/* ------------------------------------------------ polish pass */
+.skel { background: linear-gradient(90deg, var(--surface) 30%, var(--raised) 50%, var(--surface) 70%); background-size: 220% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .skel { animation: shimmer 1.3s linear infinite; }
+  .done-flip { animation: done-flip .6s cubic-bezier(.2,.9,.25,1.2) both; transform-origin: 50% 0; }
+  .check-draw path { stroke-dasharray: 30; animation: check-draw .45s ease-out .35s both; }
+  .shape-draw { animation: shape-draw .9s cubic-bezier(.2,.8,.2,1) .1s both; }
+  .float-pts { animation: float-pts 1.15s cubic-bezier(.5,0,.3,1) both; }
+  .badge-bump { animation: tab-bump .5s cubic-bezier(.3,1.6,.5,1); }
+  .rise-in { animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
+  ::view-transition-group(*) { animation-duration: .38s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .25s; }
+}
+@keyframes shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@keyframes done-flip { 0% { transform: perspective(700px) rotateX(-75deg) scale(.96); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes check-draw { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
+@keyframes shape-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes float-pts {
+  0% { transform: translate(-50%, 0) scale(.6); opacity: 0; }
+  18% { transform: translate(-50%, -24px) scale(1.15); opacity: 1; }
+  45% { transform: translate(-50%, -34px) scale(1); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--tx)), var(--ty)) scale(.35); opacity: .2; }
+}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type React from "react";
 import { api, type Status } from "./api";
 import { Runner } from "./components/Runner";
 import { TabBar } from "./components/TabBar";
@@ -24,7 +25,7 @@ import { Shoes } from "./pages/Shoes";
 import { Swap } from "./pages/Swap";
 import { WorkoutDetail } from "./pages/WorkoutDetail";
 import { applyAutoTheme, setTourPending } from "./prefs";
-import { navDirection, navigate, usePath } from "./router";
+import { back, isMorphing, navDirection, navigate, usePath } from "./router";
 import { requestPersistence } from "./storage";
 
 const TAB_ROOTS = ["/", "/plan", "/progress", "/settings"];
@@ -38,10 +39,14 @@ export default function App() {
   const [onboarding, setOnboarding] = useState(false);
   // page transition: tab to tab cross-fades; going deeper slides in from the right, back from the left
   const prevPath = useRef(path);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const swiped = useRef(false);
+  useEdgeSwipeBack(pageRef, !TAB_ROOTS.includes(path), () => { swiped.current = true; back("/"); });
   const anim = useRef("pg-fade");
   if (prevPath.current !== path) {
     const tab = (x: string) => TAB_ROOTS.includes(x);
-    anim.current = tab(prevPath.current) && tab(path) ? "pg-fade" : navDirection() === "back" ? "pg-back" : "pg-fwd";
+    anim.current = isMorphing() || swiped.current ? "" : tab(prevPath.current) && tab(path) ? "pg-fade" : navDirection() === "back" ? "pg-back" : "pg-fwd";
+    swiped.current = false;
     prevPath.current = path;
   }
 
@@ -106,7 +111,7 @@ export default function App() {
 
   return (
     <>
-      <div key={path} className={anim.current}>{page}</div>
+      <div key={path} ref={pageRef} className={anim.current}>{page}</div>
       {!NO_TABS.test(path) && <TabBar path={path} />}
       <Toaster raised={!NO_TABS.test(path)} />
       <LevelUp />
@@ -121,4 +126,54 @@ function Loading() {
       <p className="text-sm">Starting the training engine…</p>
     </div>
   );
+}
+
+/** iOS-style swipe from the left edge to go back (the installed app has no browser gesture for it).
+ *  The page follows the finger; let go past a third of the way, or flick, and it goes back. */
+function useEdgeSwipeBack(ref: React.RefObject<HTMLDivElement | null>, enabled: boolean, onBack: () => void) {
+  useEffect(() => {
+    if (!enabled) return;
+    let x0 = 0, y0 = 0, t0 = 0, dx = 0, state: "idle" | "maybe" | "drag" = "idle";
+    const el = () => ref.current;
+    const start = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (e.touches.length !== 1 || t.clientX > 24) return;
+      x0 = t.clientX; y0 = t.clientY; t0 = performance.now(); dx = 0; state = "maybe";
+    };
+    const move = (e: TouchEvent) => {
+      if (state === "idle") return;
+      const t = e.touches[0];
+      dx = t.clientX - x0; const dy = t.clientY - y0;
+      if (state === "maybe") {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { state = "idle"; return; }
+        if (dx > 10) { state = "drag"; const p = el(); if (p) { p.style.transition = "none"; p.style.boxShadow = "-12px 0 30px rgba(0,0,0,.45)"; } }
+        else return;
+      }
+      e.preventDefault();
+      const p = el(); if (p) p.style.transform = `translateX(${Math.max(0, dx)}px)`;
+    };
+    const end = () => {
+      if (state !== "drag") { state = "idle"; return; }
+      state = "idle";
+      const p = el(); if (!p) return;
+      const v = dx / Math.max(1, performance.now() - t0);
+      const go = dx > window.innerWidth * 0.33 || v > 0.6;
+      p.style.transition = "transform .24s cubic-bezier(.2,.8,.2,1)";
+      p.style.transform = go ? `translateX(${window.innerWidth}px)` : "translateX(0)";
+      window.setTimeout(() => {
+        if (go) onBack();
+        p.style.transition = ""; p.style.transform = ""; p.style.boxShadow = "";
+      }, 240);
+    };
+    window.addEventListener("touchstart", start, { passive: true });
+    window.addEventListener("touchmove", move, { passive: false });
+    window.addEventListener("touchend", end);
+    window.addEventListener("touchcancel", end);
+    return () => {
+      window.removeEventListener("touchstart", start);
+      window.removeEventListener("touchmove", move);
+      window.removeEventListener("touchend", end);
+      window.removeEventListener("touchcancel", end);
+    };
+  }, [ref, enabled, onBack]);
 }

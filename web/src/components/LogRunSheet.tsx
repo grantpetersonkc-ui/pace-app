@@ -115,7 +115,12 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
       const verdict = w ? paceVerdict(w.category, w.main_pace, runPace(Number(distance), duration), units) : null;
       const extra = [r.decision?.reason, verdict].filter(Boolean) as string[];
       let gained = "";
-      try { const after = await api.points(); gained = ` · +${after.total - before} pts`; } catch { /* points are a bonus */ }
+      try {
+        const after = await api.points();
+        const n = after.total - before;
+        gained = ` · +${n} pts`;
+        if (n > 0) window.dispatchEvent(new CustomEvent("pace:points", { detail: n }));
+      } catch { /* points are a bonus */ }
       toast({ text: (w ? `Logged · counts as ${w.title}` : "Run logged") + gained, warnings: extra, tone: verdict ? "warn" : "ok" });
       onClose();
     } catch (e) {
@@ -168,7 +173,7 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
         {feel === "pain" && <p className="text-xs text-bad-text">Pain is logged and holds your paces back from increasing. If it persists, rest and get it checked.</p>}
         {error && <p className="text-sm text-bad-text">{error}</p>}
         <div className="sticky -bottom-5 -mx-5 px-5 pt-3 pb-5 bg-bg border-t border-line z-10">
-          <Button className="w-full" disabled={!valid || busy} onClick={save}>{busy ? "Saving…" : "Save run"}</Button>
+          <Button className="w-full" loading={busy} disabled={!valid || busy} onClick={save}>Save run</Button>
         </div>
       </div>
     </Sheet>

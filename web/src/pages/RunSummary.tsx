@@ -20,6 +20,7 @@ export function RunSummary({ id }: { id: number }) {
   const pts = useAsync(api.points);
   const [checkOpen, setCheckOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const back = { label: "Runs", to: "/runs" };
   if (runs.loading && !runs.data) return <Screen back={back}><Spinner /></Screen>;
@@ -29,7 +30,8 @@ export function RunSummary({ id }: { id: number }) {
   const wk = w.data;
   const cat = wk?.category ?? "easy";
   return (
-    <Screen back={back} tabs={false}>
+    <Screen back={back} tabs={false} barTitle={wk ? wk.title : "Unplanned run"}>
+      <div data-vt="hero" style={{ viewTransitionName: "hero" }} className="space-y-4 rounded-2xl">
       <div className="flex justify-between items-center -mt-2">
         <p className={`cap ${CATEGORY_STYLE[cat].text}`}>{wk ? (run.hit === false ? "Workout · off target" : "Run complete") : "Run"}</p>
         <p className="text-[13px] text-muted">{fmtDay(run.date)}{run.source === "screenshot" ? " · from screenshot" : ""}</p>
@@ -39,6 +41,7 @@ export function RunSummary({ id }: { id: number }) {
         <Stat label="Distance" value={run.distance} unit={u} />
         <Stat label="Time" value={run.duration} />
         <Stat label={run.avg_hr ? "Avg HR" : "Pace"} value={run.avg_hr ? Math.round(run.avg_hr) : run.pace ?? "–"} unit={run.avg_hr ? undefined : `/${u}`} />
+      </div>
       </div>
       {run.avg_hr && run.pace && <p className="text-sm text-muted -mt-2">Average pace {run.pace}/{u}</p>}
 
@@ -112,7 +115,13 @@ export function RunSummary({ id }: { id: number }) {
       {confirmDelete ? (
         <div className="grid grid-cols-2 gap-2">
           <Button kind="secondary" onClick={() => setConfirmDelete(false)}>Keep it</Button>
-          <Button kind="danger" onClick={async () => { await api.deleteRun(run.id); navigate("/runs", true); }}>Delete run</Button>
+          <Button kind="danger" loading={deleting} onClick={async () => {
+            setDeleting(true);
+            const snapshot = api.exportState();
+            try { await api.deleteRun(run.id); } finally { setDeleting(false); }
+            navigate("/runs", true);
+            toast({ text: "Run deleted", undo: async () => { await api.importBackup(snapshot); toast({ text: "Run restored" }); } });
+          }}>Delete run</Button>
         </div>
       ) : <Button kind="ghost" className="w-full !text-bad-text" onClick={() => setConfirmDelete(true)}>Delete this run</Button>}
       <CheckInSheet run={run} open={checkOpen} onClose={() => setCheckOpen(false)} />
@@ -202,7 +211,7 @@ function EditRunSheet({ run, units, open, onClose }: { run: Run; units: string; 
         <Field label="Avg heart rate (optional)"><input inputMode="numeric" className={inputCls} placeholder="bpm" value={hr} onChange={(e) => setHr(e.target.value)} /></Field>
         <p className="text-xs text-muted">Saving re-matches the run to your plan. Your check-in and shoe stay.</p>
         {error && <p className="text-sm text-bad-text">{error}</p>}
-        <Button className="w-full" disabled={busy || !(Number(distance) > 0)} onClick={save}>{busy ? "Saving…" : "Save changes"}</Button>
+        <Button className="w-full" loading={busy} disabled={busy || !(Number(distance) > 0)} onClick={save}>Save changes</Button>
       </div>
     </Sheet>
   );

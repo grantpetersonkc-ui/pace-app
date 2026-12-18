@@ -160,7 +160,7 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
             }
           }} />
         </Field>
-        <Field group label="Time"><TimeWheel label="Run time" value={duration} onChange={(v) => { touched.current.duration = true; setDuration(v); }} /></Field>
+        <Field group label="Time"><TimeWheel label="Run time" rows={3} value={duration} onChange={(v) => { touched.current.duration = true; setDuration(v); }} /></Field>
         <Field label="Avg heart rate (optional)">
           <input inputMode="numeric" className={inputCls} placeholder="bpm" value={hr} onChange={(e) => setHr(e.target.value.replace(/\D/g, ""))} />
         </Field>

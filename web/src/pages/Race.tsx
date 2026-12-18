@@ -91,7 +91,7 @@ export function RaceResult() {
                 <option value="1mi">1 mile</option><option value="5k">5K</option><option value="10k">10K</option><option value="half">Half</option><option value="marathon">Marathon</option>
               </select>
           </Field>
-          <Field group label="Finish time"><TimeWheel label="Finish time" value={time} onChange={setTime} /></Field>
+          <Field group label="Finish time"><TimeWheel label="Finish time" rows={3} value={time} onChange={setTime} /></Field>
           {error && <p className="text-sm text-bad-text">{error}</p>}
           <Button className="w-full" loading={busy} disabled={!hasTime(time) || busy} onClick={save}>Save result</Button>
           <p className="text-sm text-muted">A result resets your training paces straight away.</p>

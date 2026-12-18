@@ -68,6 +68,7 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
     start_today: !isMonday && startToday,
   };
 
+  const typing = useTyping();
   if (welcome) return <Welcome onDone={() => { try { localStorage.setItem("pace-welcome", "1"); } catch { /* private mode */ } setWelcome(false); }} />;
   if (generating) return <Generating body={body} onDone={onDone} onError={(m) => { setGenerating(false); setError(m); }} />;
 
@@ -102,7 +103,8 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
                 )}
               </>
             )}
-            <Field label="Your first name (optional)"><input className={inputCls} value={name} onChange={(e) => setNameField(e.target.value)} placeholder="For the greeting on Today" /></Field>
+            <Field label="Your first name (optional)"><input className={inputCls} value={name} onChange={(e) => setNameField(e.target.value)} placeholder="For the greeting on Today"
+              autoComplete="given-name" autoCapitalize="words" enterKeyHint="done" onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /></Field>
           </div>
         )}
 
@@ -146,11 +148,11 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
                       {DIST_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </Field>
-                  <Field group label="Time"><TimeWheel label="Time" value={fitTime} onChange={setFitTime} /></Field>
+                  <TimeWheel label="Race time" value={fitTime} onChange={setFitTime} rows={3} />
                 </div>
               ) : (
                 <Field group label="What could you run a 5K in today?" hint="Week 1 starts with a short time trial to check it.">
-                  <TimeWheel label="5K time" value={fitTime} onChange={setFitTime} />
+                  <TimeWheel label="5K time" value={fitTime} onChange={setFitTime} rows={3} />
                 </Field>
               )}
             </div>
@@ -158,12 +160,14 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
   <Segmented value={experience} onChange={setExperience} label="Experience"
               options={[{ value: "beginner", label: "New" }, { value: "intermediate", label: "Some" }, { value: "advanced", label: "Lots" }]} />
             </Field>
-            <Field label={`${units === "mi" ? "Miles" : "Kilometres"} per week lately · ${weekly}`}>
-              <input type="range" min={0} max={units === "mi" ? 60 : 100} value={weekly} onChange={(e) => setWeekly(Number(e.target.value))} className="w-full accent-[var(--accent)]" />
-            </Field>
-            <Field label={`Longest run, last month · ${longest} ${units}`}>
-              <input type="range" min={0} max={units === "mi" ? 22 : 35} value={longest} onChange={(e) => setLongest(Number(e.target.value))} className="w-full accent-[var(--accent)]" />
-            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={`Weekly ${units} · ${weekly}`}>
+                <input type="range" aria-label={`${units === "mi" ? "Miles" : "Kilometres"} per week lately`} min={0} max={units === "mi" ? 60 : 100} value={weekly} onChange={(e) => setWeekly(Number(e.target.value))} className="w-full accent-[var(--accent)]" />
+              </Field>
+              <Field label={`Longest run · ${longest}`}>
+                <input type="range" aria-label={`Longest run in the last month, ${units}`} min={0} max={units === "mi" ? 22 : 35} value={longest} onChange={(e) => setLongest(Number(e.target.value))} className="w-full accent-[var(--accent)]" />
+              </Field>
+            </div>
 
           </div>
         )}
@@ -182,7 +186,7 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
           </label>
         )}
       </div>
-      <div className="fixed bottom-0 inset-x-0 bg-bg pb-safe pl-safe pr-safe">
+      <div className={`fixed bottom-0 inset-x-0 bg-bg pb-safe pl-safe pr-safe transition-opacity duration-150 ${typing ? "opacity-0 pointer-events-none" : ""}`} aria-hidden={typing || undefined}>
         <div aria-hidden="true" className="absolute -top-8 inset-x-0 h-8 bg-gradient-to-t from-bg to-transparent pointer-events-none" />
         <div className="max-w-xl mx-auto p-4">
           {step < 2
@@ -378,8 +382,8 @@ function PlanSummary({ plan, pred, onDone }: { plan: Plan; pred: string | null; 
         </section>
 
         <section aria-label="What to expect" className="grid grid-cols-3 gap-2">
-          <Fact label="Weekly" value={`${Math.round(x.startMiles)}→${Math.round(x.peakMiles)}`} unit={u} />
-          <Fact label="Long run" value={`${Math.round(x.longFrom)}→${Math.round(x.longTo)}`} unit={u} />
+          <Fact label="Weekly" value={range(x.startMiles, x.peakMiles)} unit={u} />
+          <Fact label="Long run" value={range(x.longFrom, x.longTo)} unit={u} />
           <Fact label="Runs" value={String(x.runs)} unit="a week" />
         </section>
 
@@ -416,3 +420,20 @@ function Fact({ label, value, unit }: { label: string; value: string; unit: stri
     </div>
   );
 }
+
+/** True while the on-screen keyboard is up for a text field, so a pinned button doesn't ride on top of it. */
+function useTyping() {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const isText = (el: Element | null) => el instanceof HTMLInputElement && ["text", "search", "email", "number", "tel"].includes(el.type) || el instanceof HTMLTextAreaElement;
+    const on = (e: FocusEvent) => setTyping(isText(e.target as Element));
+    const off = () => window.setTimeout(() => setTyping(isText(document.activeElement)), 50);
+    document.addEventListener("focusin", on);
+    document.addEventListener("focusout", off);
+    return () => { document.removeEventListener("focusin", on); document.removeEventListener("focusout", off); };
+  }, []);
+  return typing;
+}
+
+/** "15→16", or just "5" when it doesn't change. */
+const range = (a: number, b: number) => (Math.round(a) === Math.round(b) ? `${Math.round(a)}` : `${Math.round(a)}→${Math.round(b)}`);

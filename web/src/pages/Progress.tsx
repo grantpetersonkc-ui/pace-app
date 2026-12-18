@@ -40,22 +40,22 @@ export function Progress() {
           <span className="text-muted">›</span>
         </button>
       )}
-      <Card className="flex items-center justify-between">
+      <Card className="flex flex-wrap items-center justify-between gap-y-1">
         <div>
           <p className="text-xs text-muted">Fitness score</p>
           <p className="display text-[44px] font-black mt-1"><CountUp value={d.vdot} decimals={1} />{delta !== 0 && <span className={`text-[16px] ${delta > 0 ? "text-accent-text" : "text-thr-text"}`}> {delta > 0 ? "+" : ""}{delta}</span>}</p>
         </div>
         {d.history.length < 2 ? (
-          <p className="text-xs text-muted text-right max-w-[46%]">Higher is fitter. It sets your paces and moves when a run or race shows you've improved.</p>
+          <p className="basis-full text-[13px] text-muted leading-snug">Higher is fitter. It sets your paces and moves when a run or race shows you've improved.</p>
         ) : <svg role="img" aria-label={`Fitness from ${d.vdot_start} to ${d.vdot}`} width="140" height="48" viewBox="0 0 140 48" fill="none">
           <path className="draw" pathLength={1} d={path} stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>}
       </Card>
 
       <Card>
-        <div className="flex justify-between items-baseline mb-3">
+        <div className="mb-3">
           <h2 className="display text-[22px]">Weekly {d.units === "mi" ? "miles" : "km"}</h2>
-          <span className="text-xs text-muted">never more than +10%</span>
+          <p className="text-xs text-muted mt-0.5">{d.weeks[0]?.short ? "Week 1 was a short week; after that, never more than +10% a week" : "Never more than +10% a week"}</p>
         </div>
         {bars.length === 0 ? <p className="text-sm text-muted">Your first week starts soon.</p> : (
           <div className="grid gap-2.5 items-end h-32" style={{ gridTemplateColumns: `repeat(${Math.max(bars.length, 6)}, minmax(0, 1fr))` }}>

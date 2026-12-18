@@ -8,6 +8,7 @@ import { downloadBackup } from "../storage";
 import { useAsync } from "../useAsync";
 
 export function Settings() {
+  const installed = document.documentElement.classList.contains("standalone");
   const profile = useAsync(api.profile);
   const plan = useAsync(api.plan);
   const shoes = useAsync(api.shoes);
@@ -65,8 +66,7 @@ export function Settings() {
       <Card className="!py-1">
         <button onClick={() => setBackupOpen(true)} className="w-full flex items-center justify-between min-h-12 text-[15px] border-b border-line"><span>Backup and restore</span><span className="text-muted">›</span></button>
         <button onClick={() => { setTourPending(true); navigate("/"); }} className="w-full flex items-center justify-between min-h-12 text-[15px] border-b border-line"><span>Take the tour</span><span className="text-muted">›</span></button>
-        <LinkRow to="/install">Add Pace to your Home Screen</LinkRow>
-        <LinkRow to="/debug">Screen check</LinkRow>
+        {!installed && <LinkRow to="/install">Add Pace to your Home Screen</LinkRow>}
       </Card>
 
       <p className="text-center text-xs text-dim pb-2">Your data stays on this phone. Training guidance, not medical advice; back off on pain.</p>

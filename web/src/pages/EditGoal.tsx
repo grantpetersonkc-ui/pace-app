@@ -65,7 +65,7 @@ export function EditGoal() {
         </section>
       )}
       {error && <p className="text-sm text-bad-text">{error}</p>}
-      <Button className="w-full" loading={busy} disabled={busy || !!pv?.unchanged || (goal !== "maintenance" && !date)} onClick={save}>{pv?.unchanged ? "No changes yet" : "Update plan"}</Button>
+      <Button className="w-full" kind={pv?.unchanged ? "secondary" : "primary"} loading={busy} disabled={busy || !!pv?.unchanged || (goal !== "maintenance" && !date)} onClick={save}>{pv?.unchanged ? "No changes yet" : "Update plan"}</Button>
       {!pv?.unchanged && <p className="text-xs text-muted">Upcoming workouts are rebuilt from next Monday. Runs you've logged stay.</p>}
     </Screen>
   );

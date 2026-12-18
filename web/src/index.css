@@ -226,3 +226,14 @@ button:active:not(:disabled) { transform: scale(.97); }
   45% { transform: translate(-50%, -34px) scale(1); opacity: 1; }
   100% { transform: translate(calc(-50% + var(--tx)), var(--ty)) scale(.35); opacity: .2; }
 }
+
+/* first-launch loader (PaceLoader): letters dash in, bar shoots under, glint loops */
+.pl-glint { transform: translateX(-120px); }
+@media (prefers-reduced-motion: no-preference) {
+  .pl-letter { opacity: 0; animation: pl-in .5s cubic-bezier(.2,.8,.2,1) forwards; }
+  .pl-bar { transform: scaleX(0); transform-origin: 110px 363px; animation: pl-grow .6s cubic-bezier(.2,.8,.2,1) .35s forwards; }
+  .pl-glint { animation: pl-sweep 1.2s ease-in-out 1.1s infinite; }
+}
+@keyframes pl-in { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; transform: none; } }
+@keyframes pl-grow { to { transform: scaleX(1); } }
+@keyframes pl-sweep { from { transform: translateX(-120px); } to { transform: translateX(460px); } }

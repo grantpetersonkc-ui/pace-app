@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type React from "react";
 import { api, type Status } from "./api";
-import { Runner } from "./components/Runner";
 import { TabBar } from "./components/TabBar";
 import { Toaster } from "./components/Toaster";
 import { EaseOff } from "./pages/EaseOff";
@@ -28,6 +27,7 @@ import { applyAutoTheme, setTourPending } from "./prefs";
 import { back, isMorphing, navDirection, navigate, scrollToTop, usePath } from "./router";
 import { requestPersistence } from "./storage";
 import { Debug } from "./pages/Debug";
+import { PaceLoader } from "./components/PaceLoader";
 
 const TAB_ROOTS = ["/", "/plan", "/progress", "/settings"];
 const NO_TABS = /^\/(workout|swap|run|recap|load|race|goal|shoes|install|ease|missed|levels|debug)\b/;
@@ -122,12 +122,7 @@ export default function App() {
 }
 
 function Loading() {
-  return (
-    <div className="min-h-dvh flex flex-col items-center justify-center gap-4 text-muted">
-      <Runner size={90} />
-      <p className="text-sm">Starting the training engine…</p>
-    </div>
-  );
+  return <PaceLoader />;
 }
 
 /** iOS-style swipe from the left edge to go back (the installed app has no browser gesture for it).

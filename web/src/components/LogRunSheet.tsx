@@ -104,6 +104,8 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
     setBusy(true);
     setError(null);
     try {
+      let before = 0;
+      try { before = (await api.points()).total; } catch { /* ignore */ }
       const r = await api.logRun({
         date, distance: Number(distance), duration: duration.trim(), avg_hr: hr ? Number(hr) : null,
         rpe, feel, source,
@@ -112,7 +114,9 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
       const w = r.matched;
       const verdict = w ? paceVerdict(w.category, w.main_pace, runPace(Number(distance), duration), units) : null;
       const extra = [r.decision?.reason, verdict].filter(Boolean) as string[];
-      toast({ text: w ? `Logged · counts as ${w.title}` : "Run logged", warnings: extra, tone: verdict ? "warn" : "ok" });
+      let gained = "";
+      try { const after = await api.points(); gained = ` · +${after.total - before} pts`; } catch { /* points are a bonus */ }
+      toast({ text: (w ? `Logged · counts as ${w.title}` : "Run logged") + gained, warnings: extra, tone: verdict ? "warn" : "ok" });
       onClose();
     } catch (e) {
       setError((e as Error).message);

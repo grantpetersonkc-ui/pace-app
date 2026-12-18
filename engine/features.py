@@ -961,3 +961,74 @@ def workout_briefing(state: dict, workout_id: int, today: date) -> dict:
         add("shoe", f"Shoes: your {shoe['name']}.")
 
     return {"headline": head, "focus": focus, "points": points[:5], "adjust": adjust, "units": units}
+
+
+# ------------------------------------------------------------------ points and levels
+
+LEVELS = [  # (name, points needed, colour)
+    ("Starter", 0, "#FFD60A"), ("Mover", 300, "#FF9F1C"), ("Runner", 1000, "#3DDC84"), ("Strider", 2500, "#2F8CFF"),
+    ("Pacer", 5000, "#A37BFF"), ("Racer", 9000, "#FF4D6A"), ("Elite", 15000, "#E8E8E8"), ("Legend", 25000, "#FF5A1F"),
+]
+POINTS = {"per_mile": 10, "completed": 20, "partial": 10, "on_target": 25, "long": 20, "checkin": 5,
+          "perfect_week": 100, "race": 200}
+
+
+def _run_points(state: dict, r: dict, workouts: dict) -> dict:
+    miles = r["distance_km"] * 0.621371
+    items = [{"label": f"{miles:.1f} mi run", "pts": round(miles * POINTS["per_mile"])}]
+    w = workouts.get(r.get("workout_id"))
+    if w:
+        if w["status"] == "completed":
+            items.append({"label": "Planned run done", "pts": POINTS["completed"]})
+        elif w["status"] == "partial":
+            items.append({"label": "Planned run, partly done", "pts": POINTS["partial"]})
+        if w["category"] == "quality" and r.get("hit"):
+            items.append({"label": "Workout on target", "pts": POINTS["on_target"]})
+        if w["category"] == "long" and w["status"] == "completed":
+            items.append({"label": "Long run finished", "pts": POINTS["long"]})
+    if r.get("rpe"):
+        items.append({"label": "Checked in", "pts": POINTS["checkin"]})
+    return {"run_id": r["id"], "date": r["date"], "points": sum(i["pts"] for i in items), "items": items}
+
+
+def _level(total: int) -> dict:
+    idx = max(i for i, (_, need, _) in enumerate(LEVELS) if total >= need)
+    name, need, colour = LEVELS[idx]
+    nxt = LEVELS[idx + 1] if idx + 1 < len(LEVELS) else None
+    return {"index": idx + 1, "name": name, "colour": colour, "from": need,
+            "next": {"index": idx + 2, "name": nxt[0], "at": nxt[1], "colour": nxt[2]} if nxt else None,
+            "progress": 1.0 if not nxt else round((total - need) / (nxt[1] - need), 3)}
+
+
+def points_view(state: dict, today: date) -> dict:
+    """Points earned so far, the level they put you on, and where each point came from.
+    Worked out from the runs every time, so edits and deletes stay consistent."""
+    plan = state.get("plan") or {"workouts": [], "weeks": []}
+    workouts = {w["id"]: w for w in plan.get("workouts", [])}
+    runs = [_run_points(state, r, workouts) for r in sorted(state.get("runs", []), key=lambda r: (r["date"], r["id"]))]
+    bonuses = []
+    # a perfect week: every planned run (not the race) done or partly done, once the week has finished or is complete
+    streak = best = 0
+    for wk in plan.get("weeks", []):
+        ws = [w for w in plan["workouts"] if w["week"] == wk["index"] and w["category"] != "race"]
+        end = _d(wk["start"]) + timedelta(days=6)
+        if not ws:
+            continue
+        perfect = all(w["status"] in ("completed", "partial") for w in ws)
+        if perfect:
+            bonuses.append({"date": min(end, today).isoformat(), "label": f"Perfect week {wk['index']}", "pts": POINTS["perfect_week"]})
+            streak += 1
+            best = max(best, streak)
+        elif end < today:
+            streak = 0
+    for race in state.get("races", []):
+        bonuses.append({"date": race.get("date", today.isoformat()), "label": "Race result", "pts": POINTS["race"]})
+    total = sum(r["points"] for r in runs) + sum(b["pts"] for b in bonuses)
+    week_start = (today - timedelta(days=today.weekday())).isoformat()
+    this_week = sum(r["points"] for r in runs if r["date"] >= week_start) + sum(b["pts"] for b in bonuses if b["date"] >= week_start)
+    history = sorted([{"date": r["date"], "label": "Run", "pts": r["points"], "run_id": r["run_id"]} for r in runs]
+                     + [{**b, "run_id": None} for b in bonuses], key=lambda x: x["date"], reverse=True)
+    return {"total": total, "level": _level(total), "this_week": this_week, "streak": streak, "best_streak": best,
+            "runs": {str(r["run_id"]): r for r in runs}, "history": history[:30],
+            "levels": [{"index": i + 1, "name": n, "at": need, "colour": c} for i, (n, need, c) in enumerate(LEVELS)],
+            "rules": POINTS}

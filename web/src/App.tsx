@@ -7,6 +7,8 @@ import { EaseOff } from "./pages/EaseOff";
 import { EditGoal } from "./pages/EditGoal";
 import { Home } from "./pages/Home";
 import { Install } from "./pages/Install";
+import { Levels } from "./pages/Levels";
+import { LevelUp } from "./components/LevelUp";
 import { Load } from "./pages/Load";
 import { Missed } from "./pages/Missed";
 import { Onboarding } from "./pages/Onboarding";
@@ -26,7 +28,7 @@ import { navDirection, navigate, usePath } from "./router";
 import { requestPersistence } from "./storage";
 
 const TAB_ROOTS = ["/", "/plan", "/progress", "/settings"];
-const NO_TABS = /^\/(workout|swap|run|recap|load|race|goal|shoes|install|ease|missed)\b/;
+const NO_TABS = /^\/(workout|swap|run|recap|load|race|goal|shoes|install|ease|missed|levels)\b/;
 
 export default function App() {
   const path = usePath();
@@ -96,6 +98,7 @@ export default function App() {
   else if (path === "/goal") page = <EditGoal />;
   else if (path === "/shoes") page = <Shoes />;
   else if (path === "/install") page = <Install />;
+  else if (path === "/levels") page = <Levels />;
   else if (path === "/ease") page = <EaseOff />;
   else if (path === "/missed") page = <Missed />;
   else if (path.startsWith("/settings")) page = <Settings />;
@@ -106,6 +109,7 @@ export default function App() {
       <div key={path} className={anim.current}>{page}</div>
       {!NO_TABS.test(path) && <TabBar path={path} />}
       <Toaster raised={!NO_TABS.test(path)} />
+      <LevelUp />
     </>
   );
 }

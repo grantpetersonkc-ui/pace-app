@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, type Run, type RunInsights } from "../api";
 import { Icon, NOTE_ICON, NOTE_TONE } from "../components/Icon";
+import { LevelBadge } from "../components/LevelBadge";
 import { TimeWheel } from "../components/TimeWheel";
 import { toast } from "../toast";
 import { CheckInSheet } from "../components/CheckIn";
@@ -16,6 +17,7 @@ export function RunSummary({ id }: { id: number }) {
   const w = useAsync(() => (run?.workout_id ? api.workout(run.workout_id) : Promise.resolve(null)), [run?.workout_id]);
   const plan = useAsync(api.plan);
   const coach = useAsync(() => api.insights(id), [id, run?.rpe, run?.feel]);
+  const pts = useAsync(api.points);
   const [checkOpen, setCheckOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -70,6 +72,22 @@ export function RunSummary({ id }: { id: number }) {
       )}
 
       {coach.data && <CoachTake c={coach.data} />}
+
+      {pts.data?.runs[String(run.id)] && (() => {
+        const rp = pts.data!.runs[String(run.id)];
+        return (
+          <button onClick={() => navigate("/levels")} className="w-full text-left rounded-[14px] bg-surface p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <p className="cap">Points earned</p>
+              <span className="flex items-center gap-2 text-sm text-muted"><LevelBadge index={pts.data!.level.index} colour={pts.data!.level.colour} size={22} />{pts.data!.level.name} ›</span>
+            </div>
+            <p className="display text-[34px] leading-none text-accent-text">+{rp.points}</p>
+            <ul className="space-y-1">
+              {rp.items.map((it, i) => <li key={i} className="flex justify-between text-[13px]"><span className="text-ink/80">{it.label}</span><span className="tabular text-muted">+{it.pts}</span></li>)}
+            </ul>
+          </button>
+        );
+      })()}
 
       {run.rpe ? (
         <button onClick={() => setCheckOpen(true)} className="w-full rounded-[14px] bg-surface p-4 flex justify-between items-center text-left">

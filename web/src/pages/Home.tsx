@@ -5,12 +5,13 @@ import { CheckInSheet } from "../components/CheckIn";
 import { LogRunSheet } from "../components/LogRunSheet";
 import { Shape } from "../components/Shape";
 import { WeekCalendar } from "../components/WeekCalendar";
+import { LevelBadge } from "../components/LevelBadge";
 import { TODAY_TOUR, Tour } from "../components/Tour";
 import { backupSnoozed, lastBackup, markBackedUp, setTourPending, snoozeBackup, tourPending } from "../prefs";
 import { downloadBackup } from "../storage";
 import { Button, Chip, ErrorBox, Spinner } from "../components/ui";
 import { CATEGORY_STYLE, FEEL_LABEL, fmtDay, GOAL_LABEL, parseDate } from "../format";
-import { getName, recapSeen } from "../prefs";
+import { recapSeen } from "../prefs";
 import { navigate } from "../router";
 import { toast } from "../toast";
 import { useAsync } from "../useAsync";
@@ -25,6 +26,7 @@ export function Home() {
   const [logDate, setLogDate] = useState<string | undefined>(undefined);
   const plan = useAsync(api.plan);
   const runs = useAsync(api.runs);
+  const pts = useAsync(api.points);
   const [selRaw, setSel] = useState<string | null>(null);
   const [touring, setTouring] = useState(tourPending);
   const [backupTick, setBackupTick] = useState(0);
@@ -39,7 +41,6 @@ export function Home() {
   const d = t.data!;
   const u = d.units;
   const w = d.workout;
-  const name = getName();
   const pred: Prediction | undefined = d.race ? preds.data?.find((p) => p.distance === d.race!.goal) : undefined;
   const finishedWeeks = (series.data ?? []).filter((s) => !s.current && parseDate(s.start) < parseDate(d.today));
   const lastWeek = finishedWeeks[finishedWeeks.length - 1];
@@ -67,7 +68,9 @@ export function Home() {
     <div className="min-h-dvh pl-safe pr-safe pb-20">
       <div className="sticky top-0 z-30 px-5 max-w-xl mx-auto">
         <WeekCalendar plan={plan.data} series={series.data} today={d.today} selected={sel} onSelect={setSel} runDays={runDays}
-          left={<button onClick={() => navigate("/settings")} aria-label="Settings" className="h-8 w-8 rounded-full bg-raised flex items-center justify-center display text-[15px] text-ink">{name ? name.slice(0, 1).toUpperCase() : <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>}</button>}
+          left={<button onClick={() => navigate("/levels")} aria-label={pts.data ? `Level ${pts.data.level.index}, ${pts.data.level.name}. ${pts.data.total} points` : "Levels"} className="h-10 w-10 -ml-1 flex items-center justify-center">
+            {pts.data ? <LevelBadge index={pts.data.level.index} colour={pts.data.level.colour} size={38} progress={pts.data.level.progress} /> : <span className="h-8 w-8 rounded-full bg-raised" />}
+          </button>}
           right={<button onClick={() => { setLogDate(undefined); setLogOpen(true); }} data-tour="log" aria-label="Log a run" className="h-10 w-10 -mr-2 flex items-center justify-center text-ink">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></button>} />
       </div>

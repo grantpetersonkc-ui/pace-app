@@ -144,6 +144,13 @@ export interface ScreenshotFields {
 export interface SwapOption { id: string; title: string; sub: string; distance: number }
 export interface EaseRow { date: string; was: string; now: string }
 export interface EaseResult { changes: EaseRow[]; back: string }
+export interface LevelInfo { index: number; name: string; colour: string; from: number; progress: number; next: { index: number; name: string; at: number; colour: string } | null }
+export interface RunPoints { run_id: number; date: string; points: number; items: { label: string; pts: number }[] }
+export interface PointsView {
+  total: number; level: LevelInfo; this_week: number; streak: number; best_streak: number;
+  runs: Record<string, RunPoints>; history: { date: string; label: string; pts: number; run_id: number | null }[];
+  levels: { index: number; name: string; at: number; colour: string }[]; rules: Record<string, number>;
+}
 export interface Briefing {
   headline: string; focus: string;
   points: { kind: string; tone: "good" | "warn" | "bad"; text: string }[];
@@ -258,6 +265,7 @@ export const api = {
   predictions: () => view<Prediction[]>("predictions"),
   changes: () => view<Change[]>("changes_view"),
   runs: () => view<Run[]>("runs_view"),
+  points: () => view<PointsView>("points_view", { today: today() }),
   briefing: (workoutId: number) => view<Briefing>("workout_briefing", { workout_id: workoutId, today: today() }),
   insights: (runId: number) => view<RunInsights>("run_insights", { run_id: runId, today: today() }),
   logRun: (run: RunInput) => mutate<LogResult>("log_run", { run, today: today() }, true),
@@ -297,5 +305,5 @@ export const api = {
       window.dispatchEvent(new Event("pace:changed"));
     }),
   exportState: () => loadState(),
-  reset: () => serial(async () => { clearAsyncCache(); try { localStorage.removeItem("pace-welcome"); } catch { /* ignore */ } saveState(null); window.dispatchEvent(new Event("pace:changed")); }),
+  reset: () => serial(async () => { clearAsyncCache(); try { localStorage.removeItem("pace-welcome"); localStorage.removeItem("pace-level-seen"); } catch { /* ignore */ } saveState(null); window.dispatchEvent(new Event("pace:changed")); }),
 };

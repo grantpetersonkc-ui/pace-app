@@ -351,3 +351,24 @@ def test_runs_on_the_day_count_short_or_long():
     assert next(w for w in s2["plan"]["workouts"] if w["id"] == sat["id"])["status"] == "completed"
     s3 = F.log_run(s, {"date": "2026-12-19", "distance": 1, "duration": "11:00"}, date(2026, 12, 19))["state"]
     assert next(w for w in s3["plan"]["workouts"] if w["id"] == sat["id"])["status"] == "planned"
+
+
+def test_points_and_levels():
+    from datetime import date
+    from engine import features as F
+    s = _started_midweek()
+    assert F.points_view(s, date(2026, 12, 18))["total"] == 0
+    s = F.log_run(s, {"date": "2026-12-19", "distance": 5, "duration": "57:00", "rpe": 4, "feel": "great"}, date(2026, 12, 19))["state"]
+    pv = F.points_view(s, date(2026, 12, 19))
+    r = pv["runs"][str(s["runs"][-1]["id"])]
+    labels = {i["label"] for i in r["items"]}
+    assert {"Planned run done", "Long run finished", "Checked in"} <= labels
+    # week 1 (just the long run) is now perfect
+    assert any(b["label"].startswith("Perfect week") for b in pv["history"])
+    assert pv["total"] == r["points"] + 100 and pv["streak"] == 1
+    assert pv["level"]["name"] == "Starter" and pv["level"]["next"]["name"] == "Mover"
+    # deleting the run takes its points away again
+    from engine import app as App
+    assert F.points_view(App.delete_run(s, s["runs"][-1]["id"]), date(2026, 12, 19))["total"] == 0
+    # levels climb with points
+    assert F._level(1000)["name"] == "Runner" and F._level(99999)["next"] is None

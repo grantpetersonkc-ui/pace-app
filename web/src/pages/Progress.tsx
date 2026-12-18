@@ -1,5 +1,6 @@
 import { CountUp } from "../components/CountUp";
 import { api } from "../api";
+import { LevelBadge } from "../components/LevelBadge";
 import { Card, ErrorBox, LinkRow, Screen, Spinner } from "../components/ui";
 import { fmtDay, GOAL_LABEL, plural } from "../format";
 import { navigate } from "../router";
@@ -10,6 +11,7 @@ export function Progress() {
   const preds = useAsync(api.predictions);
   const changes = useAsync(api.changes);
   const plan = useAsync(api.plan);
+  const lvl = useAsync(api.points);
   if (p.loading && !p.data) return <Screen title="Progress"><Spinner /></Screen>;
   if (p.error && !p.data) return <Screen title="Progress"><ErrorBox message={p.error} onRetry={p.reload} /></Screen>;
   const d = p.data!;
@@ -26,6 +28,18 @@ export function Progress() {
   return (
     <Screen cap={`Since ${fmtDay(d.since, { month: "short", day: "numeric" })}`} title="Progress"
       right={<button onClick={() => navigate("/runs")} className="text-sm font-bold text-accent-text min-h-11 whitespace-nowrap">All runs ›</button>}>
+      {lvl.data && (
+        <button onClick={() => navigate("/levels")} className="w-full text-left rounded-[14px] bg-surface p-4 flex items-center gap-4">
+          <LevelBadge index={lvl.data.level.index} colour={lvl.data.level.colour} size={56} />
+          <div className="flex-1 min-w-0">
+            <p className="text-xs text-muted">Level {lvl.data.level.index}</p>
+            <p className="display text-[26px] leading-tight">{lvl.data.level.name}</p>
+            <div className="h-2 rounded-full bg-raised overflow-hidden mt-1.5"><div className="grow-x h-full rounded-full" style={{ width: `${lvl.data.level.progress * 100}%`, background: lvl.data.level.colour }} /></div>
+            <p className="text-[12px] text-muted mt-1">{lvl.data.total.toLocaleString()} pts{lvl.data.level.next ? ` · ${(lvl.data.level.next.at - lvl.data.total).toLocaleString()} to ${lvl.data.level.next.name}` : ""}</p>
+          </div>
+          <span className="text-muted">›</span>
+        </button>
+      )}
       <Card className="flex items-center justify-between">
         <div>
           <p className="text-xs text-muted">Fitness score</p>

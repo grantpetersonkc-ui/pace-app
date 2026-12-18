@@ -48,9 +48,9 @@ body { -webkit-font-smoothing: antialiased; margin: 0; }
 .display { font-family: var(--font-display); font-style: italic; font-weight: 800; text-transform: uppercase; line-height: 1; }
 .cap { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .pt-safe { padding-top: max(env(safe-area-inset-top), 1rem); }
-/* iOS 26+ draws a soft blur under the status bar of Home Screen apps that reaches ~46pt below it and smears
-   anything there; native apps can switch it off, web apps can't. Start content below it instead. */
-.standalone .pt-safe { padding-top: calc(env(safe-area-inset-top) + 46px); }
+/* iOS 26+ draws a soft blur under the status bar of Home Screen apps; it's strongest right under the status bar
+   and fades out ~46pt below. Web apps can't turn it off. Start content in its faint tail: mostly sharp, little dead space. */
+.standalone .pt-safe { padding-top: calc(env(safe-area-inset-top) + 20px); }
 .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0.5rem); }
 .pl-safe { padding-left: env(safe-area-inset-left); }
 .pr-safe { padding-right: env(safe-area-inset-right); }

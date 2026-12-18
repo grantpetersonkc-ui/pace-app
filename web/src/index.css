@@ -38,9 +38,11 @@
 }
 
 html, body, #root { background: var(--bg); color: var(--ink); -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
-/* The page itself never scrolls; the app scrolls inside #root. On iPhone Home Screen apps a scrolling page makes iOS
-   lift bars pinned to the bottom above a phantom browser toolbar, leaving a strip under the tab bar. */
-html, body { height: 100%; overflow: hidden; }
+/* iPhone Home Screen apps start with a viewport the height of the screen minus the status bar (797 of 844 on a
+   390x844 phone) and only open up the full screen when the page is at least full-screen tall; until then nothing is
+   drawn in the bottom strip and bars pinned to the bottom stop short. So the page is always exactly 100lvh (the full
+   screen) and the app scrolls inside #root, pinned edge to edge. */
+body { min-height: 100lvh; }
 #root { position: fixed; inset: 0; overflow-x: hidden; overflow-y: auto; }
 body { -webkit-font-smoothing: antialiased; margin: 0; }
 .display { font-family: var(--font-display); font-style: italic; font-weight: 800; text-transform: uppercase; line-height: 1; }

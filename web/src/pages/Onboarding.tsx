@@ -1,10 +1,10 @@
 import { scrollToTop } from "../router";
+import { AboutFields, aboutBody, ageInvalid, type About } from "../components/AboutFields";
 import { parseTime, TimeWheel } from "../components/TimeWheel";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type Plan, type Units } from "../api";
 import { addDays, CATEGORY_STYLE, fmtDay, GOAL_LABEL, isoDate, PHASE_LABEL, PHASE_STYLE } from "../format";
 import { setName } from "../prefs";
-import { Runner } from "../components/Runner";
 import { Welcome } from "./Welcome";
 import { Icon } from "../components/Icon";
 import { Button, Choice, DayPicker, Field, inputCls, Segmented } from "../components/ui";
@@ -48,6 +48,7 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
   const [fitTime, setFitTime] = useState("27:30");
   const [estimate, setEstimate] = useState(false);
   const [name, setNameField] = useState("");
+  const [about, setAbout] = useState<About>({ age: "", weight: "", injuries: [], injuredNow: false });
   const isMonday = new Date().getDay() === 1;
   const [startToday, setStartToday] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -60,27 +61,29 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
   };
   useEffect(() => { if (days.length < runs) setRuns(days.length); }, [days, runs]);
   const timeOk = parseTime(fitTime).some((x) => x > 0);
-  const canNext = [goal === "maintenance" || (useDate ? !!raceDate : weeks >= 8), days.length >= runs && runs >= 2, timeOk][step];
+  const canNext = [goal === "maintenance" || (useDate ? !!raceDate : weeks >= 8), days.length >= runs && runs >= 2, timeOk, !ageInvalid(about.age)][step];
   const body = {
     units, goal, race_date: goal !== "maintenance" && useDate ? raceDate : null,
     plan_weeks: goal !== "maintenance" && useDate ? null : weeks, weekly, longest_run: longest,
     runs_per_week: runs, long_run_day: longDay, rest_days: restDays, experience, preferred_time: "early-morning",
     fitness: { distance: estimate ? "5k" : fitDist, time: fitTime.trim(), is_estimate: estimate },
     start_today: !isMonday && startToday,
+    ...aboutBody(about, units),
   };
 
   const typing = useTyping();
   if (welcome) return <Welcome onDone={() => { try { localStorage.setItem("pace-welcome", "1"); } catch { /* private mode */ } setWelcome(false); }} />;
   if (generating) return <Generating body={body} onDone={onDone} onError={(m) => { setGenerating(false); setError(m); }} />;
 
-  const titles = ["What are you training for?", "When can you run?", "Where's your fitness now?"];
+  const titles = ["What are you training for?", "When can you run?", "Where's your fitness now?", "A bit about you"];
+  const last = titles.length - 1;
   const weeksOut = Math.round((new Date(raceDate).getTime() - Date.now()) / (7 * 864e5));
   return (
     <div className="min-h-dvh pt-safe pb-safe pl-safe pr-safe">
       <div key={step} className={`max-w-xl mx-auto px-5 pt-4 pb-40 space-y-6 ${stepAnim.current}`}>
         <div>
-          <div className="grid grid-cols-3 gap-1.5 mb-5">{titles.map((_, i) => <div key={i} className={`h-1 rounded-full ${i <= step ? "bg-accent" : "bg-line"}`} />)}</div>
-          {step > 0 ? <button className="text-sm text-muted min-h-8" onClick={() => setStep(step - 1)}>‹ Step {step + 1} of 3</button> : <p className="text-sm text-muted">Step 1 of 3</p>}
+          <div className="grid grid-cols-4 gap-1.5 mb-5">{titles.map((_, i) => <div key={i} className={`h-1 rounded-full ${i <= step ? "bg-accent" : "bg-line"}`} />)}</div>
+          {step > 0 ? <button className="text-sm text-muted min-h-8" onClick={() => setStep(step - 1)}>‹ Step {step + 1} of {titles.length}</button> : <p className="text-sm text-muted">Step 1 of {titles.length}</p>}
           <h1 className="display text-[36px] font-black mt-1">{titles[step]}</h1>
         </div>
 
@@ -173,6 +176,13 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
           </div>
         )}
 
+        {step === 3 && (
+          <div className="space-y-5">
+            <p className="text-[15px] text-ink/80 -mt-2">So your plan builds at the right speed for your body. Skip anything you'd rather not share.</p>
+            <AboutFields value={about} onChange={setAbout} units={units} />
+          </div>
+        )}
+
         {error && <p className="text-sm text-bad-text">{error}</p>}
         {step === 0 && (
           <label className="block text-center text-sm text-muted">
@@ -190,7 +200,7 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
       <div className={`fixed bottom-0 inset-x-0 bg-bg pb-safe pl-safe pr-safe transition-opacity duration-150 ${typing ? "opacity-0 pointer-events-none" : ""}`} aria-hidden={typing || undefined}>
         <div aria-hidden="true" className="absolute -top-8 inset-x-0 h-8 bg-gradient-to-t from-bg to-transparent pointer-events-none" />
         <div className="max-w-xl mx-auto p-4">
-          {step < 2
+          {step < last
             ? <Button className="w-full" disabled={!canNext} onClick={() => setStep(step + 1)}>Continue</Button>
             : <Button className="w-full" disabled={!canNext} onClick={() => { setName(name); setError(null); setGenerating(true); }}>Build my plan</Button>}
         </div>
@@ -199,53 +209,152 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
   );
 }
 
-const STEP_SHORT = ["Reading your goal", "Setting paces", "Building workouts", "Checking mileage"];
-const STEPS = ["Reading your goal and race date", "Setting your paces", "Building your weeks of workouts", "Checking mileage stays under +10% a week"];
+const BUILD_STEPS = ["Reading your goal", "Setting your paces", "Laying out your weeks", "Placing workouts", "Checking the guardrails"];
 
-/** Builds the plan while the runner runs; the bar never finishes before the engine does. */
+/** When each piece of the real plan appears, in seconds from the moment the engine returns it. Uneven on purpose:
+ *  weeks come quicker as it gets going, it pauses where the phase changes, workouts land in bursts. */
+function buildTimeline(plan: Plan) {
+  const n = plan.weeks.length;
+  const zones = plan.paces.filter((z) => ["E", "T", "I"].includes(z.zone) || (z.zone === "RP" && plan.race_date));
+  const paceAt = 0.45;
+  let t = paceAt + zones.length * 0.2 + 0.15;
+  const weeksAt = t;
+  const weekTimes: number[] = [];
+  plan.weeks.forEach((w, i) => {
+    if (i > 0 && w.phase !== plan.weeks[i - 1].phase) t += 0.24;
+    t += 0.14 - 0.09 * (i / Math.max(1, n - 1));
+    weekTimes.push(t);
+  });
+  const workoutsAt = t + 0.15;
+  const checksAt = workoutsAt + 1.0;
+  const max = maxIncrease(plan);
+  const cutbacks = plan.weeks.filter((w) => w.is_cutback).length;
+  const checks = [
+    `Mileage grows at most ${max}% a week`,
+    "No hard days back to back",
+    cutbacks ? `${cutbacks} lighter ${cutbacks === 1 ? "week" : "weeks"} to recover` : "",
+    plan.weeks.some((w) => w.phase === "taper") ? "A taper so you're fresh on race day" : "",
+    (plan.adjustments?.length ?? 0) > 0 ? "Adjusted for your age and injuries" : "",
+  ].filter(Boolean);
+  const checkTimes = checks.map((_, i) => checksAt + 0.3 * (i + 1));
+  const all = plan.weeks.flatMap((w) => w.workouts).filter((w) => w.category !== "race");
+  return { zones, paceAt, weeksAt, weekTimes, workoutsAt, checksAt, checks, checkTimes, end: checksAt + 0.3 * checks.length + 0.2,
+    runs: all.length, workouts: all.filter((w) => w.category === "quality").length };
+}
+
+/** Workouts land in three bursts with short holds between, not a steady count. */
+const bursts = (f: number) => f < 0.35 ? 0.45 * (f / 0.35) : f < 0.5 ? 0.45 : f < 0.8 ? 0.45 + 0.45 * ((f - 0.5) / 0.3) : f < 0.9 ? 0.9 : Math.min(1, 0.9 + (f - 0.9));
+
+/** Builds the real plan, then shows that plan being put together: paces, then each week, then workouts, then checks. */
 function Generating({ body, onDone, onError }: { body: Record<string, unknown>; onDone: (tour: boolean) => void; onError: (m: string) => void }) {
-  const [pct, setPct] = useState(0);
-  const [done, setDone] = useState(false);
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [now, setNow] = useState(0);
   const [ready, setReady] = useState(false);
+  const started = useRef(performance.now());
+  const arrived = useRef<number | null>(null);
+  const shownPct = useRef(0);
   useEffect(() => {
     let alive = true;
-    const started = Date.now();
-    const work = api.onboard(body).then(() => { if (alive) setDone(true); }, (e) => alive && onError((e as Error).message));
-    const t = setInterval(() => {
-      const elapsed = (Date.now() - started) / 1000;
-      setPct((p) => Math.max(p, Math.min(elapsed / 3.2, 0.95)));
-    }, 50);
-    void work;
-    return () => { alive = false; clearInterval(t); };
+    api.onboard(body).then(() => api.plan()).then((p) => {
+      if (!alive) return;
+      arrived.current = performance.now();
+      setPlan(p);
+    }, (e) => alive && onError((e as Error).message));
+    let raf = 0;
+    const tick = () => { setNow(performance.now()); raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => { alive = false; cancelAnimationFrame(raf); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => { if (done && pct >= 0.95) setPct(1); }, [done, pct]);
-  const shown = Math.round(pct * 100);
-  const finished = shown >= 100;
-  // hold on 100% for a beat so the last tick lands, then celebrate
-  useEffect(() => { if (!finished) return; const t = window.setTimeout(() => setReady(true), 650); return () => window.clearTimeout(t); }, [finished]);
-  const active = STEPS.findIndex((_, i) => pct < (i + 1) / STEPS.length);
+  const tl = useMemo(() => (plan ? buildTimeline(plan) : null), [plan]);
+  const t = arrived.current != null ? (now - arrived.current) / 1000 : -1;
+  const wait = (now - started.current) / 1000;
+
+  // where we are
+  let stage = 0, pct = 5 * (1 - Math.exp(-wait / 1.2)), placed = 0, counted = 0, checked = 0, zonesShown = 0;
+  if (tl && t >= 0) {
+    zonesShown = Math.max(0, Math.min(tl.zones.length, Math.floor((t - tl.paceAt) / 0.2) + 1));
+    placed = tl.weekTimes.filter((x) => x <= t).length;
+    const wf = Math.max(0, Math.min(1, (t - tl.workoutsAt) / (tl.checksAt - tl.workoutsAt)));
+    counted = t >= tl.workoutsAt ? bursts(wf) : 0;
+    checked = tl.checkTimes.filter((x) => x <= t).length;
+    if (t < tl.paceAt) { stage = 0; pct = 6 * (t / tl.paceAt); }
+    else if (t < tl.weeksAt) { stage = 1; pct = 6 + 14 * ((t - tl.paceAt) / (tl.weeksAt - tl.paceAt)); }
+    else if (t < tl.workoutsAt) { stage = 2; pct = 20 + 48 * (placed / tl.weekTimes.length); }
+    else if (t < tl.checksAt) { stage = 3; pct = 68 + 16 * counted; }
+    else if (t < tl.end) { stage = 4; pct = 84 + 15 * (checked / Math.max(1, tl.checks.length)); }
+    else { stage = 5; pct = 100; }
+  }
+  shownPct.current = Math.max(shownPct.current, pct);
+  const shown = Math.floor(shownPct.current);
+  const finished = stage === 5;
+  useEffect(() => { if (!finished) return; const id = window.setTimeout(() => setReady(true), 650); return () => window.clearTimeout(id); }, [finished]);
   if (ready) return <PlanReady onDone={onDone} />;
+
+  const weeks = plan?.weeks ?? [];
+  const maxKm = Math.max(1, ...weeks.map((w) => w.distance));
+  const cur = placed > 0 ? weeks[placed - 1] : null;
+  const u = plan?.units ?? "mi";
   return (
     <div className="pl-safe pr-safe"><div className="min-h-dvh pt-safe pb-safe flex flex-col max-w-md mx-auto px-6">
       <div className="flex-1 flex flex-col justify-center">
-        <div className="flex justify-center"><Runner size={150} /></div>
-        <h1 className="display text-[25px] font-black text-center mt-3 whitespace-nowrap">{finished ? "Your plan is ready" : "Generating your plan"}</h1>
+        <h1 className="display text-[28px] font-black text-center">{finished ? "Your plan is ready" : "Building your plan"}</h1>
+
+        <section aria-hidden="true" className="mt-5 rounded-2xl bg-surface p-4">
+          <div className="flex items-end gap-[3px] h-[104px]">
+            {(weeks.length ? weeks : Array.from({ length: 12 }, () => null)).map((w, i) => {
+              const on = w && i < placed;
+              return (
+                <div key={i} className="flex-1 h-full flex items-end">
+                  <div className={`w-full rounded-t-[3px] ${on ? `${PHASE_STYLE[w!.phase]?.bar ?? "bg-easy"} grow-y` : w ? "bg-raised" : "skel"}`}
+                    style={{ height: w ? `${Math.max(8, (w.distance / maxKm) * 100)}%` : `${30 + ((i * 37) % 50)}%`, transformOrigin: "bottom", animationDuration: ".35s", animationDelay: "0s" }} />
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-3 min-h-[44px] text-[13.5px]">
+            {stage <= 1 && (
+              <div className="flex flex-wrap gap-1.5">
+                {tl ? tl.zones.slice(0, zonesShown).map((z) => (
+                  <span key={z.zone} className="pop rounded-full bg-raised px-2.5 py-1 font-semibold tabular">{z.label} <span className="text-muted font-normal">{z.fast}–{z.slow}</span></span>
+                )) : <span className="text-muted">Reading your goal, schedule and fitness…</span>}
+              </div>
+            )}
+            {stage === 2 && cur && (
+              <p className="tabular"><b className="display text-[20px]">Week {placed}</b> <span className="text-muted">of {weeks.length} · {PHASE_LABEL[cur.phase] ?? cur.phase} · {cur.distance} {u}{cur.is_cutback ? " · lighter" : ""}</span></p>
+            )}
+            {stage === 3 && tl && (
+              <p className="tabular"><b className="display text-[20px]">{Math.round(tl.runs * counted)}</b> <span className="text-muted">{Math.round(tl.runs * counted) === 1 ? "run" : "runs"}</span> · <b className="display text-[20px]">{Math.round(tl.workouts * counted)}</b> <span className="text-muted">{Math.round(tl.workouts * counted) === 1 ? "workout" : "workouts"} placed on your days</span></p>
+            )}
+            {stage >= 4 && tl && (
+              <ul className="space-y-1">
+                {tl.checks.map((c, i) => (
+                  <li key={c} className={`flex items-center gap-2 ${i < checked ? "" : "text-dim"}`}>
+                    <span className={`h-4 w-4 shrink-0 rounded-full flex items-center justify-center ${i < checked ? "bg-good text-white" : "border-2 border-line"}`}>
+                      {i < checked && <svg className="pop" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>}
+                    </span>{c}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+
         <div className="mt-5 space-y-2">
           <div className="flex justify-between items-baseline">
-            <span className="cap">{finished ? "Done" : STEP_SHORT[active] + "…"}</span>
+            <span className="cap">{finished ? "Done" : `${BUILD_STEPS[stage]}…`}</span>
             <span className="display text-[22px] font-black tabular">{shown}%</span>
           </div>
           <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={shown} aria-label="Building your plan" className="h-2 rounded-full bg-raised overflow-hidden">
-            <div className="h-full bg-accent rounded-full transition-[width] duration-200 ease-out" style={{ width: `${shown}%` }} />
+            <div className="h-full bg-accent rounded-full" style={{ width: `${shown}%` }} />
           </div>
         </div>
-        <ul className="mt-5 space-y-2.5">
-          {STEPS.map((s, i) => {
-            const ok = finished || i < active;
+        <ul className="mt-5 space-y-2">
+          {BUILD_STEPS.map((s, i) => {
+            const ok = i < stage;
             return (
-              <li key={s} className={`flex items-center gap-2.5 text-[14px] ${ok || i === active ? "" : "text-dim"}`}>
-                <span className={`h-[18px] w-[18px] shrink-0 rounded-full flex items-center justify-center ${ok ? "bg-accent text-black" : i === active ? "border-2 border-accent" : "border-2 border-line"}`}>
+              <li key={s} className={`flex items-center gap-2.5 text-[14px] ${ok || i === stage ? "" : "text-dim"}`}>
+                <span className={`h-[18px] w-[18px] shrink-0 rounded-full flex items-center justify-center ${ok ? "bg-accent text-black" : i === stage ? "border-2 border-accent" : "border-2 border-line"}`}>
                   {ok && <svg className="pop" aria-label="Done" role="img" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>}
                 </span>
                 {s}
@@ -254,7 +363,6 @@ function Generating({ body, onDone, onError }: { body: Record<string, unknown>; 
           })}
         </ul>
       </div>
-      <p className="text-center text-[13px] text-dim pb-5 pt-3">Takes a few seconds.</p>
     </div></div>
   );
 }
@@ -389,11 +497,20 @@ function PlanSummary({ plan, pred, onDone }: { plan: Plan; pred: string | null; 
         </section>
 
         <ul className="space-y-2 text-[13.5px] leading-snug">
-          <li className="flex gap-2.5"><span className="text-accent-text pt-0.5"><Icon name="trend" /></span><span>Miles build gradually, never more than 10% a week{x.cutbacks ? `, with ${x.cutbacks} lighter weeks to recover` : ""}.</span></li>
+          <li className="flex gap-2.5"><span className="text-accent-text pt-0.5"><Icon name="trend" /></span><span>Miles build gradually, never more than {maxIncrease(plan)}% a week{x.cutbacks ? `, with ${x.cutbacks} lighter weeks to recover` : ""}.</span></li>
           {x.types.length > 0 && <li className="flex gap-2.5"><span className="text-accent-text pt-0.5"><Icon name="bolt" /></span><span>Mostly easy running, plus one workout a week: {listJoin(x.types.slice(0, 4))}.</span></li>}
           <li className="flex gap-2.5"><span className="text-accent-text pt-0.5"><Icon name="refresh" /></span><span>Your paces update as you get fitter, and the plan adjusts when life gets in the way.</span></li>
           {race && pred && <li className="flex gap-2.5"><span className="text-accent-text pt-0.5"><Icon name="target" /></span><span>Today's fitness predicts <b>{pred}</b>{plan.race_date ? ` for ${fmtDay(plan.race_date, { month: "short", day: "numeric" })}` : ""}. Training aims to beat it.</span></li>}
         </ul>
+
+        {(plan.adjustments?.length ?? 0) > 0 && (
+          <section aria-label="Built around you" className="rounded-xl bg-surface p-4 space-y-2">
+            <p className="cap !text-accent-text">Built around you</p>
+            <ul className="space-y-1.5 text-[13.5px] leading-snug">
+              {plan.adjustments!.map((n) => <li key={n} className="flex gap-2.5"><span className="text-accent-text pt-0.5"><Icon name="check" /></span><span>{n}</span></li>)}
+            </ul>
+          </section>
+        )}
 
         {first && (
           <div className="rounded-xl bg-surface px-4 py-3 flex items-center gap-3">
@@ -438,3 +555,9 @@ function useTyping() {
 
 /** "15→16", or just "5" when it doesn't change. */
 const range = (a: number, b: number) => (Math.round(a) === Math.round(b) ? `${Math.round(a)}` : `${Math.round(a)}→${Math.round(b)}`);
+
+/** The weekly mileage limit this plan was built with: 10% normally, lower for age or injury history. */
+const maxIncrease = (plan: Plan) => {
+  const a = plan.adjustments ?? [];
+  return a.some((n) => n.includes("7%")) ? 7 : 10;
+};

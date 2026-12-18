@@ -63,6 +63,8 @@ export interface Plan {
   paces: ZonePace[];
   weeks: Week[];
   begins?: string;
+  /** how age and injury history shaped the plan, in plain language */
+  adjustments?: string[];
 }
 
 export interface Today {
@@ -84,7 +86,15 @@ export interface Today {
   unlogged: Workout | null;
 }
 
+export type Injury = "shin" | "knee" | "achilles" | "plantar" | "hip" | "stress_fracture" | "back" | "other";
+export const INJURY_OPTIONS: { value: Injury; label: string }[] = [
+  { value: "shin", label: "Shin splints" }, { value: "knee", label: "Knee" }, { value: "achilles", label: "Achilles / calf" },
+  { value: "plantar", label: "Plantar fasciitis" }, { value: "hip", label: "Hip / IT band" },
+  { value: "stress_fracture", label: "Stress fracture" }, { value: "back", label: "Back" }, { value: "other", label: "Other" },
+];
+
 export interface Profile {
+  age?: number | null; weight_kg?: number | null; injuries?: Injury[]; injured_now?: boolean;
   units: Units;
   runs_per_week: number;
   rest_days: number[];
@@ -157,6 +167,7 @@ export interface Briefing {
   adjust: { action: "swap" | "ease"; text: string } | null; units: Units;
 }
 export interface RunInsights {
+  kcal?: number | null;
   headline: string; tone: "good" | "warn" | "bad";
   points: { kind: string; tone: "good" | "warn" | "bad"; text: string }[];
   week: { index: number; done: number; planned: number } | null;

@@ -43,7 +43,9 @@ export function RunSummary({ id }: { id: number }) {
         <Stat label={run.avg_hr ? "Avg HR" : "Pace"} value={run.avg_hr ? Math.round(run.avg_hr) : run.pace ?? "–"} unit={run.avg_hr ? undefined : `/${u}`} />
       </div>
       </div>
-      {run.avg_hr && run.pace && <p className="text-sm text-muted -mt-2">Average pace {run.pace}/{u}</p>}
+      {((run.avg_hr && run.pace) || coach.data?.kcal) && (
+        <p className="text-sm text-muted -mt-2">{[run.avg_hr && run.pace ? `Average pace ${run.pace}/${u}` : "", coach.data?.kcal ? `About ${coach.data.kcal} kcal burned` : ""].filter(Boolean).join(" · ")}</p>
+      )}
 
       {wk && (
         <section className="rounded-[14px] bg-surface p-4 space-y-2">

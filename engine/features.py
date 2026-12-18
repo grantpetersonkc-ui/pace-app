@@ -839,7 +839,10 @@ def run_insights(state: dict, run_id: int, today: date) -> dict:
         else:
             nxt_tip = "Easy run next. Keep it truly easy."
 
+    # running burns roughly 1 kcal per kg of body weight per km, almost regardless of pace
+    kcal = round(p["weight_kg"] * r["distance_km"] / 10) * 10 if p.get("weight_kg") else None
     return {"headline": head, "tone": tone, "points": points[:4], "week": week, "next": nxt_view, "next_tip": nxt_tip,
+            "kcal": kcal,
             "next_label": "Next" if recent else "Coming up",
             "units": units}
 

@@ -31,6 +31,7 @@ export function Settings() {
         <button onClick={() => setSchedOpen(true)} className="w-full flex items-center justify-between min-h-12 text-[15px] border-b border-line">
           <span>Rest days</span><span className="text-muted">{rest} ›</span>
         </button>
+        <LinkRow to="/about" right={aboutSummary(p)}>About you</LinkRow>
         <LinkRow to="/race/result" right={plan.data ? `Fitness ${plan.data.vdot}` : undefined}>Enter a race result</LinkRow>
         <LinkRow to="/shoes" right={worn ? <span className="text-thr-text">{worn} need replacing</span> : `${shoes.data?.length ?? 0} pairs`}>Shoes</LinkRow>
       </Card>
@@ -150,4 +151,10 @@ function BackupSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
       </div>
     </Sheet>
   );
+}
+
+/** "Age 34 · 1 injury", or "Not set". */
+function aboutSummary(p: { age?: number | null; injuries?: string[]; injured_now?: boolean }) {
+  const bits = [p.age ? `Age ${p.age}` : "", p.injuries?.length ? `${p.injuries.length} ${p.injuries.length === 1 ? "injury" : "injuries"}` : "", p.injured_now ? "sore now" : ""].filter(Boolean);
+  return bits.length ? bits.join(" · ") : "Not set";
 }

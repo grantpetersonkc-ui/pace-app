@@ -25,6 +25,9 @@ class Profile:
     plan_weeks: int | None = None
     vdot_confidence: str = "high"         # "high" | "low"
     units: str = "mi"
+    age: int | None = None
+    injuries: frozenset[str] = frozenset()  # past running injuries, see plan_generator.INJURIES
+    injured_now: bool = False             # sore or injured right now
 
 
 @dataclass

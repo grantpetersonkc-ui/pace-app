@@ -15,6 +15,7 @@ export function TabBar({ path }: { path: string }) {
   const onIdx = Math.max(0, TABS.findIndex((t) => active === t.path || (t.path === "/" && (active === "/" || active === ""))));
   return (
     <nav aria-label="Main" style={{ viewTransitionName: "tabbar" }} className="fixed bottom-0 inset-x-0 z-40 bg-[#FF5A1F] text-white pb-safe pl-safe pr-safe shadow-[0_-6px_24px_rgba(0,0,0,.25)]">
+      <span aria-hidden="true" className="absolute inset-x-0 top-full h-[120px] bg-[#FF5A1F] pointer-events-none" />
       <div className="relative max-w-xl mx-auto grid grid-cols-4 pt-1.5 pb-0.5">
         <span aria-hidden="true" className="absolute -top-px left-0 h-[3px] w-1/4 flex justify-center transition-transform duration-[350ms] ease-[cubic-bezier(.2,.8,.2,1)]"
           style={{ transform: `translateX(${onIdx * 100}%)` }}><span className="h-full w-8 rounded-b-full bg-white" /></span>

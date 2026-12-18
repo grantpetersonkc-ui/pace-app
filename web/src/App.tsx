@@ -84,7 +84,7 @@ export default function App() {
   );
   if (!status) return <Loading />;
   if (onboarding || !status.onboarded || !status.has_plan)
-    return <Onboarding onDone={(tour) => { if (tour) setTourPending(true); setOnboarding(false); navigate("/", true); }} />;
+    return <Onboarding onDone={(tour) => { if (tour) setTourPending(true); setOnboarding(false); navigate("/", true); window.scrollTo(0, 0); }} />;
 
   const m = (re: RegExp) => path.match(re);
   let page;

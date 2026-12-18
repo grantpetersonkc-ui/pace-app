@@ -1,7 +1,7 @@
 import { parseTime, TimeWheel } from "../components/TimeWheel";
 import { useEffect, useRef, useState } from "react";
-import { api, type Units } from "../api";
-import { addDays, isoDate } from "../format";
+import { api, type Plan, type Units } from "../api";
+import { addDays, fmtDay, GOAL_LABEL, isoDate } from "../format";
 import { setName } from "../prefs";
 import { Runner } from "../components/Runner";
 import { Button, Choice, DayPicker, Field, inputCls, Segmented } from "../components/ui";
@@ -197,6 +197,7 @@ const STEPS = ["Reading your goal and race date", "Setting your paces", "Buildin
 function Generating({ body, onDone, onError }: { body: Record<string, unknown>; onDone: () => void; onError: (m: string) => void }) {
   const [pct, setPct] = useState(0);
   const [done, setDone] = useState(false);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     let alive = true;
     const started = Date.now();
@@ -212,37 +213,89 @@ function Generating({ body, onDone, onError }: { body: Record<string, unknown>; 
   useEffect(() => { if (done && pct >= 0.95) setPct(1); }, [done, pct]);
   const shown = Math.round(pct * 100);
   const finished = shown >= 100;
+  // hold on 100% for a beat so the last tick lands, then celebrate
+  useEffect(() => { if (!finished) return; const t = window.setTimeout(() => setReady(true), 650); return () => window.clearTimeout(t); }, [finished]);
   const active = STEPS.findIndex((_, i) => pct < (i + 1) / STEPS.length);
+  if (ready) return <PlanReady onDone={onDone} />;
   return (
-    <div className="min-h-dvh pt-safe pb-safe pl-safe pr-safe flex flex-col max-w-xl mx-auto px-6">
-      <div className="flex justify-center pt-14"><Runner /></div>
-      <div className="text-center mt-4">
-        <h1 className="display text-[36px] font-black">{finished ? "Your plan is ready" : "Generating your plan"}</h1>
-      </div>
-      <div className="mt-7 space-y-2.5">
-        <div className="flex justify-between items-baseline">
-          <span className="cap">{finished ? "Done" : STEP_SHORT[active] + "…"}</span>
-          <span className="display text-[30px] font-black tabular">{shown}%</span>
+    <div className="min-h-dvh pt-safe pb-safe pl-safe pr-safe"><div className="min-h-dvh flex flex-col max-w-md mx-auto px-6">
+      <div className="flex-1 flex flex-col justify-center">
+        <div className="flex justify-center"><Runner size={150} /></div>
+        <h1 className="display text-[25px] font-black text-center mt-3 whitespace-nowrap">{finished ? "Your plan is ready" : "Generating your plan"}</h1>
+        <div className="mt-5 space-y-2">
+          <div className="flex justify-between items-baseline">
+            <span className="cap">{finished ? "Done" : STEP_SHORT[active] + "…"}</span>
+            <span className="display text-[22px] font-black tabular">{shown}%</span>
+          </div>
+          <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={shown} aria-label="Building your plan" className="h-2 rounded-full bg-raised overflow-hidden">
+            <div className="h-full bg-accent rounded-full transition-[width] duration-200 ease-out" style={{ width: `${shown}%` }} />
+          </div>
         </div>
-        <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={shown} aria-label="Building your plan" className="h-2.5 rounded-full bg-raised overflow-hidden">
-          <div className="h-full bg-accent rounded-full transition-[width] duration-200 ease-out" style={{ width: `${shown}%` }} />
-        </div>
+        <ul className="mt-5 space-y-2.5">
+          {STEPS.map((s, i) => {
+            const ok = finished || i < active;
+            return (
+              <li key={s} className={`flex items-center gap-2.5 text-[14px] ${ok || i === active ? "" : "text-dim"}`}>
+                <span className={`h-[18px] w-[18px] shrink-0 rounded-full flex items-center justify-center ${ok ? "bg-accent text-black" : i === active ? "border-2 border-accent" : "border-2 border-line"}`}>
+                  {ok && <svg className="pop" aria-label="Done" role="img" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>}
+                </span>
+                {s}
+              </li>
+            );
+          })}
+        </ul>
       </div>
-      <ul className="mt-6 space-y-3.5">
-        {STEPS.map((s, i) => {
-          const ok = finished || i < active;
-          return (
-            <li key={s} className={`flex items-center gap-3 text-[15px] ${ok || i === active ? "" : "text-dim"}`}>
-              <span className={`h-[22px] w-[22px] shrink-0 rounded-full flex items-center justify-center ${ok ? "bg-accent text-black" : i === active ? "border-2 border-accent" : "border-2 border-line"}`}>
-                {ok && <svg className="pop" aria-label="Done" role="img" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>}
-              </span>
-              {s}
-            </li>
-          );
-        })}
-      </ul>
-      <div className="flex-1" />
-      <div className="pb-6">{finished ? <div className="pg-fade"><Button className="w-full" onClick={onDone}>See my plan</Button></div> : <p className="text-center text-sm text-dim h-[52px] flex items-center justify-center">Takes a few seconds.</p>}</div>
-    </div>
+      <p className="text-center text-[13px] text-dim pb-5 pt-3">Takes a few seconds.</p>
+    </div></div>
+  );
+}
+
+/** The moment after the plan is built: a check that draws itself, a burst, then the plan in one line. */
+function PlanReady({ onDone }: { onDone: () => void }) {
+  const [plan, setPlan] = useState<Plan | null>(null);
+  useEffect(() => { api.plan().then(setPlan).catch(() => undefined); }, []);
+  const first = plan?.weeks.flatMap((w) => w.workouts).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const today = isoDate(new Date());
+  const firstWhen = first ? (first.date === today ? "Today" : fmtDay(first.date, { weekday: "long" })) : null;
+  const chips = plan ? [
+    `${plan.weeks.length} weeks`,
+    plan.goal === "maintenance" ? "Stay fit" : GOAL_LABEL[plan.goal],
+    plan.race_date ? fmtDay(plan.race_date, { month: "short", day: "numeric" }) : null,
+  ].filter(Boolean) as string[] : [];
+  return (
+    <div className="min-h-dvh pt-safe pb-safe pl-safe pr-safe overflow-hidden"><div className="min-h-dvh flex flex-col max-w-md mx-auto px-6">
+      <div className="flex-1 flex flex-col items-center justify-center text-center">
+        <div className="relative h-[132px] w-[132px]" aria-hidden="true">
+          <span className="ready-glow absolute inset-0 rounded-full bg-accent/25 blur-2xl" />
+          {Array.from({ length: 12 }, (_, i) => (
+            <span key={i} className="ready-spark absolute left-1/2 top-1/2 h-2 w-2 -ml-1 -mt-1 rounded-full"
+              style={{ ["--a" as string]: `${i * 30}deg`, background: i % 3 === 0 ? "var(--ink)" : "var(--accent)" }} />
+          ))}
+          <svg viewBox="0 0 132 132" className="relative h-full w-full -rotate-90">
+            <circle cx="66" cy="66" r="58" fill="none" stroke="var(--accent)" strokeWidth="7" strokeLinecap="round" pathLength={1} className="ready-ring" />
+          </svg>
+          <svg viewBox="0 0 132 132" className="ready-fill absolute inset-0 h-full w-full">
+            <circle cx="66" cy="66" r="50" fill="var(--accent)" />
+            <path d="M44 68 L59 83 L89 51" fill="none" stroke="#000" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" pathLength={1} className="ready-check" />
+          </svg>
+        </div>
+        <p className="ready-line cap mt-8 !text-accent-text" style={{ animationDelay: "1.05s" }}>Plan complete</p>
+        <h1 className="ready-line display text-[34px] font-black leading-[1.02] mt-2" style={{ animationDelay: "1.2s" }}>We have a plan<br />just for you</h1>
+        {chips.length > 0 && (
+          <div className="ready-line flex flex-wrap justify-center gap-2 mt-5" style={{ animationDelay: "1.45s" }}>
+            {chips.map((c) => <span key={c} className="rounded-full bg-surface border border-line px-3 py-1.5 text-[13px] font-semibold">{c}</span>)}
+          </div>
+        )}
+        {first && (
+          <p className="ready-line text-[14px] text-muted mt-4" style={{ animationDelay: "1.6s" }}>
+            First run: <b className="text-ink">{firstWhen}</b> · {first.title}
+          </p>
+        )}
+        <p className="ready-line display text-[26px] text-accent-text mt-8" style={{ animationDelay: "2.1s" }}>You've got this.</p>
+      </div>
+      <div className="ready-line pb-6" style={{ animationDelay: "2.4s" }}>
+        <Button className="w-full" onClick={onDone}>Let's go</Button>
+      </div>
+    </div></div>
   );
 }

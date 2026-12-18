@@ -58,15 +58,15 @@ export function EditGoal() {
           </div>
         </div>
       )}
-      {pv && pv.notes.length > 0 && (
+      {pv && pv.notes.length > 0 && !pv.unchanged && (
         <section className="rounded-[14px] bg-surface p-4 space-y-2.5">
           <h2 className="display text-[22px]">What changes</h2>
           {pv.notes.map((n, i) => <p key={i} className={`flex gap-2.5 text-sm leading-snug ${n.ok ? "" : "text-thr-text"}`}><span className="font-black">{n.ok ? "✓" : "!"}</span>{n.text}</p>)}
         </section>
       )}
       {error && <p className="text-sm text-bad-text">{error}</p>}
-      <Button className="w-full" disabled={busy || (goal !== "maintenance" && !date)} onClick={save}>Update plan</Button>
-      <p className="text-xs text-muted">Upcoming workouts are rebuilt from next Monday. Runs you've logged stay.</p>
+      <Button className="w-full" disabled={busy || !!pv?.unchanged || (goal !== "maintenance" && !date)} onClick={save}>{pv?.unchanged ? "No changes yet" : "Update plan"}</Button>
+      {!pv?.unchanged && <p className="text-xs text-muted">Upcoming workouts are rebuilt from next Monday. Runs you've logged stay.</p>}
     </Screen>
   );
 }

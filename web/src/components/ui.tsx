@@ -187,7 +187,7 @@ export function Choice({ on, onClick, title, sub, right, disabled, className = "
 }
 
 export function DayPicker({ value, onToggle, disabled = [], tone = "accent" }: { value: number[]; onToggle: (d: number) => void; disabled?: number[]; tone?: "accent" | "long" }) {
-  const days = ["M", "T", "W", "T", "F", "S", "S"];
+  const days = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
   const onCls = tone === "long" ? "bg-long-tint text-long-text border-long" : "bg-accent-tint text-accent-text border-accent";
   return (
     <div className="grid grid-cols-7 gap-1.5">

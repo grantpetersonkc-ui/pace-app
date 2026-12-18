@@ -38,7 +38,9 @@ export function Home() {
   const pred: Prediction | undefined = d.race ? preds.data?.find((p) => p.distance === d.race!.goal) : undefined;
   const finishedWeeks = (series.data ?? []).filter((s) => !s.current && parseDate(s.start) < parseDate(d.today));
   const lastWeek = finishedWeeks[finishedWeeks.length - 1];
-  const showRecap = lastWeek && lastWeek.index > recapSeen() && (lastWeek.done ?? 0) > 0;
+  // offer last week's recap for the first few days of the new week only
+  const recapFresh = lastWeek ? parseDate(d.today).getTime() - parseDate(lastWeek.start).getTime() < 10 * 864e5 : false;
+  const showRecap = lastWeek && recapFresh && lastWeek.index > recapSeen() && (lastWeek.done ?? 0) > 0;
   const sel = selRaw ?? d.today;
   const isToday = sel === d.today;
   const allW = plan.data?.weeks.flatMap((x) => x.workouts) ?? [];
@@ -51,14 +53,14 @@ export function Home() {
     <div className="min-h-dvh pl-safe pr-safe pb-20">
       <div className="sticky top-0 z-30 px-5 max-w-xl mx-auto">
         <WeekCalendar plan={plan.data} series={series.data} today={d.today} selected={sel} onSelect={setSel}
-          left={<button onClick={() => navigate("/settings")} aria-label="Settings" className="h-8 w-8 rounded-full bg-raised flex items-center justify-center display text-[15px] text-accent-text">{(name || "P").slice(0, 1).toUpperCase()}</button>}
+          left={<button onClick={() => navigate("/settings")} aria-label="Settings" className="h-8 w-8 rounded-full bg-raised flex items-center justify-center display text-[15px] text-ink">{name ? name.slice(0, 1).toUpperCase() : <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>}</button>}
           right={<button onClick={() => { setLogDate(undefined); setLogOpen(true); }} data-tour="log" aria-label="Log a run" className="h-10 w-10 -mr-2 flex items-center justify-center text-ink">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></button>} />
       </div>
       <main className="px-5 pt-3 max-w-xl mx-auto space-y-3.5 stagger">
         {d.race && d.race.days >= 0 && (
           <div className="flex pt-1">
-            <Chip onClick={() => navigate("/race")}><b className="text-accent-text">{d.race.days} days</b> to your {GOAL_LABEL[d.race.goal].toLowerCase().replace(/(\d)k\b/, "$1K")}{pred ? ` · ${pred.time}` : ""}</Chip>
+            <Chip onClick={() => navigate("/race")}><b className="text-accent-text">{d.race.days} days</b> to your {GOAL_LABEL[d.race.goal].toLowerCase().replace(/(\d)k\b/, "$1K")}{pred ? <span className="text-muted"> · predicted {pred.time}</span> : null}</Chip>
           </div>
         )}
 
@@ -90,7 +92,9 @@ export function Home() {
         {missed.data && (
           <button onClick={() => navigate("/missed")} className="w-full text-left rounded-[14px] bg-surface border border-line p-4">
             <p className="cap">Missed</p>
-            <p className="text-[15px] font-semibold mt-1">You missed {fmtDay(missed.data.workout.date, { weekday: "long" })}'s {missed.data.workout.title.toLowerCase()}</p>
+            <p className="text-[15px] font-semibold mt-1">{missed.data.count > 1
+              ? `You missed ${missed.data.count} runs: ${[missed.data.workout, ...missed.data.others].sort((a, b) => a.date.localeCompare(b.date)).map((x) => fmtDay(x.date, { weekday: "short" })).join(", ")}`
+              : `You missed ${fmtDay(missed.data.workout.date, { weekday: "long" })}'s ${missed.data.workout.title.toLowerCase()}`}</p>
             <p className="text-sm text-accent-text font-semibold mt-1">Decide what happens ›</p>
           </button>
         )}

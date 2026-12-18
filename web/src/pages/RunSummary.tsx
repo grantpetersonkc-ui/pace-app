@@ -39,9 +39,25 @@ export function RunSummary({ id }: { id: number }) {
         <section className="rounded-[14px] bg-surface p-4 space-y-2">
           <div className="flex justify-between items-baseline">
             <h2 className="display text-[20px]">Planned vs done</h2>
-            {wk.main_pace && <span className={`text-xs font-semibold ${CATEGORY_STYLE[cat].text}`}>target {wk.main_pace.fast}–{wk.main_pace.slow}</span>}
           </div>
           <Bar label="Distance" planned={wk.distance} done={run.distance} unit={u} />
+          {wk.main_pace && run.pace && (() => {
+            const ps = (x: string) => { const [m, sec] = x.split(":").map(Number); return m * 60 + sec; };
+            const r = ps(run.pace), f = ps(wk.main_pace.fast), sl = ps(wk.main_pace.slow);
+            const where = r < f - 5 ? "faster" : r > sl + 5 ? "slower" : "in";
+            return (
+              <div className="flex justify-between items-baseline text-sm pt-1">
+                <span className="text-muted">Pace</span>
+                <span><b className="tabular">{run.pace}</b>/{u} <span className="text-muted">· target {wk.main_pace.fast}–{wk.main_pace.slow}</span>
+                  <span className={`ml-1.5 font-bold ${where === "in" ? "text-good" : "text-thr-text"}`}>{where === "in" ? "✓ in range" : where === "faster" ? "faster" : "slower"}</span></span>
+              </div>
+            );
+          })()}
+          {run.avg_hr ? (
+            <div className="flex justify-between items-baseline text-sm">
+              <span className="text-muted">Average heart rate</span><span><b className="tabular">{Math.round(run.avg_hr)}</b> bpm</span>
+            </div>
+          ) : null}
           {(() => { const v = paceVerdict(cat, wk.main_pace, run.pace, u); return v ? <Note tone="thr">{v}</Note> : null; })()}
           {run.hit != null && (
             <Note tone={run.hit ? "accent" : "thr"}>{run.hit ? "On target. That counts toward faster paces." : "Off target this time. One session doesn't change your paces; a pattern does."}</Note>

@@ -1,7 +1,7 @@
 import { parseTime, TimeWheel } from "../components/TimeWheel";
 import { useEffect, useRef, useState } from "react";
 import { api, type Plan, type Units } from "../api";
-import { addDays, CATEGORY_STYLE, fmtDay, GOAL_LABEL, isoDate, PHASE_LABEL } from "../format";
+import { addDays, CATEGORY_STYLE, fmtDay, GOAL_LABEL, isoDate, PHASE_LABEL, PHASE_STYLE } from "../format";
 import { setName } from "../prefs";
 import { Runner } from "../components/Runner";
 import { Button, Choice, DayPicker, Field, inputCls, Segmented } from "../components/ui";
@@ -71,7 +71,7 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
   const weeksOut = Math.round((new Date(raceDate).getTime() - Date.now()) / (7 * 864e5));
   return (
     <div className="min-h-dvh pt-safe pb-safe pl-safe pr-safe">
-      <div key={step} className={`max-w-xl mx-auto px-5 pt-4 pb-32 space-y-6 ${stepAnim.current}`}>
+      <div key={step} className={`max-w-xl mx-auto px-5 pt-4 pb-40 space-y-6 ${stepAnim.current}`}>
         <div>
           <div className="grid grid-cols-3 gap-1.5 mb-5">{titles.map((_, i) => <div key={i} className={`h-1 rounded-full ${i <= step ? "bg-accent" : "bg-line"}`} />)}</div>
           {step > 0 ? <button className="text-sm text-muted min-h-8" onClick={() => setStep(step - 1)}>‹ Step {step + 1} of 3</button> : <p className="text-sm text-muted">Step 1 of 3</p>}
@@ -88,7 +88,7 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
                 <Segmented value={useDate ? "date" : "weeks"} onChange={(v) => setUseDate(v === "date")} label="Plan by"
                   options={[{ value: "date", label: "Race date" }, { value: "weeks", label: "Plan length" }]} />
                 {useDate ? (
-                  <Field label="Race date" hint={weeksOut > 0 ? `That's ${weeksOut} weeks out. Plans run 8–20 weeks; further out, the plan starts later.` : undefined}>
+                  <Field label="Race date" hint={weeksOut > 0 ? `Set this to your race day. That's ${weeksOut} weeks out; plans run 8–20 weeks, and further out the plan starts later.` : undefined}>
                     <input type="date" className={inputCls} value={raceDate} onChange={(e) => setRaceDate(e.target.value)} />
                   </Field>
                 ) : (
@@ -104,7 +104,7 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
 
         {step === 1 && (
           <div className="space-y-6">
-            <Field group label="Runs per week">
+            <Field group label="Runs per week" hint={days.length < 6 ? `Pick more days below to run ${days.length + 1}+ times a week.` : undefined}>
               <div className="grid grid-cols-5 gap-2">
                 {[2, 3, 4, 5, 6].map((n) => (
                   <button key={n} type="button" aria-pressed={runs === n} disabled={n > days.length} onClick={() => setRuns(n)}
@@ -250,14 +250,15 @@ function Generating({ body, onDone, onError }: { body: Record<string, unknown>; 
   );
 }
 
-const PHASE_INFO: Record<string, { color: string; text: string; about: string }> = {
-  base: { color: "bg-easy", text: "text-easy-text", about: "Easy miles and strides to build your engine." },
-  reentry: { color: "bg-easy", text: "text-easy-text", about: "Gentle running to get you moving again." },
-  build: { color: "bg-thr", text: "text-thr-text", about: "Tempo, threshold and intervals to raise your speed." },
-  peak: { color: "bg-accent", text: "text-accent-text", about: "Your biggest weeks, with race-pace practice." },
-  taper: { color: "bg-good", text: "text-good", about: "Ease back so you're fresh and fast on race day." },
-  maintain: { color: "bg-easy", text: "text-easy-text", about: "Steady running to keep you fit." },
+const PHASE_ABOUT: Record<string, string> = {
+  base: "Easy miles and strides to build your engine.",
+  reentry: "Gentle running to get you moving again.",
+  build: "Tempo, threshold and intervals to raise your speed.",
+  peak: "Your biggest weeks, with race-pace practice.",
+  taper: "Ease back so you're fresh and fast on race day.",
+  maintain: "Steady running to keep you fit.",
 };
+const PHASE_INFO = (ph: string) => ({ color: PHASE_STYLE[ph]?.bar ?? "bg-easy", text: PHASE_STYLE[ph]?.text ?? "", about: PHASE_ABOUT[ph] ?? "" });
 
 /** Plain-English facts about a plan, worked out from its weeks. */
 function summarise(plan: Plan) {
@@ -354,18 +355,18 @@ function PlanSummary({ plan, pred, onDone }: { plan: Plan; pred: string | null; 
         <section aria-label="Phases" className="space-y-3">
           <div className="flex h-3 rounded-full overflow-hidden gap-[3px]">
             {x.phases.map((ph) => (
-              <span key={ph.phase + ph.from} className={`grow-x h-full first:rounded-l-full last:rounded-r-full ${PHASE_INFO[ph.phase]?.color ?? "bg-easy"}`}
+              <span key={ph.phase + ph.from} className={`grow-x h-full first:rounded-l-full last:rounded-r-full ${PHASE_INFO(ph.phase).color ?? "bg-easy"}`}
                 style={{ width: `${((ph.to - ph.from + 1) / total) * 100}%` }} />
             ))}
           </div>
           <ul className="space-y-2.5">
             {x.phases.map((ph) => (
               <li key={ph.phase + ph.from} className="flex gap-3">
-                <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${PHASE_INFO[ph.phase]?.color ?? "bg-easy"}`} />
+                <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${PHASE_INFO(ph.phase).color ?? "bg-easy"}`} />
                 <p className="text-[14px] leading-snug">
-                  <b className={PHASE_INFO[ph.phase]?.text}>{PHASE_LABEL[ph.phase] ?? ph.phase}</b>
+                  <b className={PHASE_INFO(ph.phase).text}>{PHASE_LABEL[ph.phase] ?? ph.phase}</b>
                   <span className="text-muted"> · {ph.from === ph.to ? `week ${ph.from}` : `weeks ${ph.from}–${ph.to}`}</span><br />
-                  <span className="text-ink/80">{PHASE_INFO[ph.phase]?.about}</span>
+                  <span className="text-ink/80">{PHASE_INFO(ph.phase).about}</span>
                 </p>
               </li>
             ))}

@@ -11,7 +11,7 @@ from datetime import date, timedelta
 
 from . import adapter as A
 from . import guardrails as G
-from .app import (HARD, LIBRARY, AppError, _change, _d, _dist, _new_id, _require, _workout_view, migrate,
+from .app import (HARD, LIBRARY, AppError, _change, _d, _dist, _new_id, _require, _workout_view, migrate, nice_title,
                   race_result, regenerate)
 from .models import GOAL_DISTANCE_M
 from .pace_calculator import vdot_from_race
@@ -285,27 +285,43 @@ def run_missed_today(state: dict, workout_id: int, today: date) -> dict:
 
 
 def missed_view(state: dict, today: date) -> dict | None:
-    """The most recent missed workout from the last 3 days that hasn't been dealt with."""
+    """Missed workouts from the last 7 days that haven't been dealt with. The one that matters most
+    (a workout, then a long run, then the latest) leads; the rest are listed so they can be cleared together."""
     p, plan = _require(state)
     paces = _paces(state)
-    lo = (today - timedelta(days=3)).isoformat()
+    lo = (today - timedelta(days=7)).isoformat()
     cands = [w for w in plan["workouts"] if w["status"] == "missed" and not w.get("acknowledged")
              and w["date"] >= lo]
     if not cands:
         return None
-    w = max(cands, key=lambda x: x["date"])
+    rank = {"quality": 0, "long": 1}
+    cands.sort(key=lambda x: (rank.get(x["category"], 2), -_d(x["date"]).toordinal()))
+    w = cands[0]
     wk = _week_of(state, _d(w["date"]))
     week_ws = [x for x in plan["workouts"] if x["week"] == w["week"] and x["category"] != "race"]
     planned = sum(_km(x, paces) for x in week_ws)
-    missed_count = sum(1 for x in week_ws if x["status"] == "missed")
+    missed_in_week = [x for x in week_ws if x["status"] == "missed"]
     free_today = not any(x["date"] == today.isoformat() and x["status"] == "planned" for x in plan["workouts"])
-    return {"workout": _workout_view(w, state), "week_planned": _dist(planned, p["units"]),
-            "week_without": _dist(planned - _km(w, paces), p["units"]), "can_run_today": free_today,
-            "repeat_warning": A.repeat_week_reason(missed_count) if missed_count >= 2 else None,
+    others = sorted(cands[1:], key=lambda x: x["date"])
+    return {"workout": _workout_view(w, state), "others": [_workout_view(x, state) for x in others],
+            "count": len(cands), "week_planned": _dist(planned, p["units"]),
+            "week_without": _dist(planned - sum(_km(x, paces) for x in missed_in_week), p["units"]),
+            "can_run_today": free_today,
+            "repeat_warning": A.repeat_week_reason(len(missed_in_week)) if len(missed_in_week) >= 2 else None,
             "week": wk["index"] if wk else None}
 
 
 # ------------------------------------------------------------------ recap, load, progress
+
+def _partial(state: dict, wk: dict) -> bool:
+    """A week the plan only covers part of, because it was started mid-week."""
+    plan = state["plan"]
+    created = plan.get("created") or (plan.get("vdot_history") or [{}])[0].get("date")
+    if not created:
+        return False
+    start = _d(wk["start"])
+    return start < _d(created) <= start + timedelta(days=6)
+
 
 def _week_done(state: dict, wk: dict) -> tuple[float, int, float, list[int]]:
     lo = _d(wk["start"])
@@ -354,9 +370,10 @@ def week_recap(state: dict, week_index: int | None, today: date) -> dict:
         key = [f"{_d(w['date']):%a} {w['title']}" for w in sorted(nws, key=lambda w: w["date"])
                if w["category"] in ("quality", "long")]
         nxt_view = {"index": nxt["index"], "distance": _dist(nkm, units), "phase": nxt["phase"],
-                    "change_pct": round((nkm / planned - 1) * 100) if planned else None, "key": key,
+                    "change_pct": round((nkm / planned - 1) * 100) if planned and not _partial(state, wk) else None,
+                    "after_short_week": _partial(state, wk), "key": key,
                     "is_cutback": nxt["is_cutback"]}
-    return {"index": wk["index"], "start": wk["start"], "phase": wk["phase"], "planned": _dist(planned, units),
+    return {"index": wk["index"], "start": wk["start"], "phase": wk["phase"], "short": _partial(state, wk), "planned": _dist(planned, units),
             "done": _dist(done_km, units), "runs": n_runs, "workouts": len(ws), "completed": completed,
             "time": format_duration(secs) if secs else "0:00", "avg_rpe": round(sum(rpes) / len(rpes), 1) if rpes else None,
             "highlights": highlights[:4], "next": nxt_view, "units": units}
@@ -374,7 +391,7 @@ def weekly_series(state: dict, today: date) -> list[dict]:
         out.append({"index": wk["index"], "start": wk["start"], "phase": wk["phase"], "is_cutback": wk["is_cutback"],
                     "planned": _dist(sum(_km(w, paces) for w in ws), units),
                     "done": _dist(done, units) if done is not None else None,
-                    "current": start <= today <= start + timedelta(days=6)})
+                    "current": start <= today <= start + timedelta(days=6), "short": _partial(state, wk)})
     return out
 
 
@@ -383,7 +400,8 @@ def load_view(state: dict, today: date) -> dict:
     series = weekly_series(state, today)
     cur = next((s for s in series if s["current"]), None)
     idx = series.index(cur) if cur else next((i for i, s in enumerate(series) if _d(s["start"]) > today), len(series))
-    prior = [s for s in series[max(0, idx - 4):idx]]
+    # a short first week (plan started mid-week) would make the next week look like a huge jump
+    prior = [s for s in series[max(0, idx - 4):idx] if not s.get("short")]
     # use what was actually run where we have it, else what was planned
     prior_vals = [s["done"] if s["done"] is not None and s["done"] > 0 else s["planned"] for s in prior]
     avg = sum(prior_vals) / len(prior_vals) if prior_vals else None
@@ -503,13 +521,21 @@ def goal_preview(state: dict, changes: dict, today: date) -> dict:
     p, plan = _require(state)
     goal = changes.get("goal") or p["goal"]
     race_date = changes.get("race_date") or (p["race_date"] if goal == p["goal"] else None)
-    weeks_now = len([wk for wk in plan["weeks"] if _d(wk["start"]) + timedelta(days=6) >= today])
+    gt = changes.get("goal_time")
+    old_gt = p.get("goal_time_s")
+    same_time = (not gt and not old_gt) or (gt and old_gt and abs(parse_duration(gt) - old_gt) < 1)
+    unchanged = goal == p["goal"] and (race_date or None) == (p.get("race_date") or None) and same_time
+    next_mon = today + timedelta(days=7 - today.weekday())
+    # weeks from next Monday on, since that's where a rebuilt plan starts
+    weeks_now = len([wk for wk in plan["weeks"] if _d(wk["start"]) >= next_mon])
     weeks_new = None
     if race_date:
-        weeks_new = max(0, ((_d(race_date) - today).days + 6) // 7)
+        weeks_new = max(0, (_d(race_date) - next_mon).days // 7 + 1)
     out = {"weeks_now": weeks_now, "weeks_new": weeks_new, "vdot": round(plan["vdot"], 1), "needed_vdot": None,
-           "notes": []}
-    gt = changes.get("goal_time")
+           "notes": [], "unchanged": bool(unchanged)}
+    if unchanged:
+        out["notes"].append({"ok": True, "text": "That's your current goal. Nothing to change."})
+        return out
     if gt and goal in GOAL_DISTANCE_M:
         try:
             need = vdot_from_race(GOAL_DISTANCE_M[goal], parse_duration(gt))
@@ -643,7 +669,7 @@ def history_view(state: dict) -> list[dict]:
         g["runs"].append({"id": r["id"], "date": r["date"], "distance": _dist(r["distance_km"], units),
                           "duration": format_duration(r["duration_s"]),
                           "pace": format_pace(pace_to_display(pace, units)) if pace else None,
-                          "title": w["title"] if w else "Run", "category": w["category"] if w else "easy",
+                          "title": nice_title(w["title"]) if w else "Run", "category": w["category"] if w else "easy",
                           "workout_id": r.get("workout_id"), "hit": r.get("hit"), "rpe": r.get("rpe"),
                           "feel": r.get("feel"), "shoe": shoes.get(r.get("shoe_id"))})
     if plan.get("workouts") and state.get("plan"):

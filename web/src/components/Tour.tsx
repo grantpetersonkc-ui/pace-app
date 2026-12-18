@@ -74,5 +74,5 @@ export const TODAY_TOUR: TourStep[] = [
   { target: "upcoming", title: "What's next", body: "Your next few runs, so you can plan your week." },
   { target: "tab-plan", title: "Move things around", body: "On Plan, hold a workout or drag ⋮⋮ to move it to another day. Pace warns you if it stacks hard days." },
   { target: "tab-progress", title: "Watch yourself improve", body: "Your fitness score, weekly miles and race predictions, updated as you run." },
-  { target: "tab-settings", title: "Life happens", body: "Change your goal or schedule here. Sick or travelling? Open any workout and tap Not feeling 100% to ease off." },
+  { target: "tab-settings", title: "Life happens", body: "Change your goal or schedule here. Sick or travelling? Open any workout and tap Ease off." },
 ];

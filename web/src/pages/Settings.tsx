@@ -30,7 +30,7 @@ export function Settings() {
         <button onClick={() => setSchedOpen(true)} className="w-full flex items-center justify-between min-h-12 text-[15px] border-b border-line">
           <span>Rest days</span><span className="text-muted">{rest} ›</span>
         </button>
-        <LinkRow to="/race/result" right={plan.data ? `VDOT ${plan.data.vdot}` : undefined}>Enter a race result</LinkRow>
+        <LinkRow to="/race/result" right={plan.data ? `Fitness ${plan.data.vdot}` : undefined}>Enter a race result</LinkRow>
         <LinkRow to="/shoes" right={worn ? <span className="text-thr-text">{worn} need replacing</span> : `${shoes.data?.length ?? 0} pairs`}>Shoes</LinkRow>
       </Card>
 

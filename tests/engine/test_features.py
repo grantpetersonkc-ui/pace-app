@@ -222,3 +222,44 @@ def test_start_today_makes_a_short_first_week():
     # on a Monday it's the same as the default
     mon = date(2026, 12, 21)
     assert App.onboard(None, {**body, "start_today": True}, mon)["plan"]["start"] == "2026-12-21"
+
+
+def _started_midweek():
+    from datetime import date
+    from engine import app as App
+    body = {"units": "mi", "goal": "half", "race_date": "2027-03-28", "weekly": 16, "longest_run": 7,
+            "runs_per_week": 4, "long_run_day": 5, "rest_days": [1, 4, 6], "experience": "intermediate",
+            "fitness": {"distance": "5k", "time": "27:30", "is_estimate": False}, "start_today": True}
+    return App.onboard(None, body, date(2026, 12, 18))
+
+
+def test_short_first_week_is_not_a_huge_jump():
+    from datetime import date
+    from engine import features as F
+    s = _started_midweek()
+    load = F.load_view(s, date(2026, 12, 23))           # week 2
+    assert load["zone"] != "high"
+    recap = F.week_recap(s, 1, date(2026, 12, 23))
+    assert recap["short"] and recap["next"]["change_pct"] is None and recap["next"]["after_short_week"]
+
+
+def test_every_missed_run_is_surfaced():
+    from datetime import date
+    from engine import app as App, features as F
+    s = _started_midweek()
+    s = App.mark_missed(s, date(2026, 12, 26))           # Mon/Wed/Thu of week 2 go unrun
+    m = F.missed_view(s, date(2026, 12, 26))
+    assert m["count"] >= 2
+    assert m["workout"]["category"] == "quality"        # the workout leads, not just the latest
+    assert len(m["others"]) == m["count"] - 1
+    assert m["week_without"] < m["week_planned"]
+
+
+def test_goal_preview_with_no_changes():
+    from datetime import date
+    from engine import features as F
+    s = _started_midweek()
+    pv = F.goal_preview(s, {"goal": "half", "race_date": "2027-03-28"}, date(2026, 12, 23))
+    assert pv["unchanged"] and "Nothing to change" in pv["notes"][0]["text"]
+    pv2 = F.goal_preview(s, {"goal": "10k", "race_date": "2027-03-28"}, date(2026, 12, 23))
+    assert not pv2["unchanged"]

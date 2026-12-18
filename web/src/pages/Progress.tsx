@@ -28,11 +28,11 @@ export function Progress() {
       right={<button onClick={() => navigate("/runs")} className="text-sm font-bold text-accent-text min-h-11 whitespace-nowrap">All runs ›</button>}>
       <Card className="flex items-center justify-between">
         <div>
-          <p className="text-xs text-muted">Fitness score (VDOT)</p>
+          <p className="text-xs text-muted">Fitness score</p>
           <p className="display text-[44px] font-black mt-1"><CountUp value={d.vdot} decimals={1} />{delta !== 0 && <span className={`text-[16px] ${delta > 0 ? "text-accent-text" : "text-thr-text"}`}> {delta > 0 ? "+" : ""}{delta}</span>}</p>
         </div>
         {d.history.length < 2 ? (
-          <p className="text-xs text-muted text-right max-w-[46%]">Your trend line starts when a run or race moves your paces.</p>
+          <p className="text-xs text-muted text-right max-w-[46%]">Higher is fitter. It sets your paces and moves when a run or race shows you've improved.</p>
         ) : <svg role="img" aria-label={`Fitness from ${d.vdot_start} to ${d.vdot}`} width="140" height="48" viewBox="0 0 140 48" fill="none">
           <path className="draw" pathLength={1} d={path} stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>}

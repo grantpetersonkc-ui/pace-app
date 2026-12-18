@@ -67,7 +67,7 @@ export function WorkoutDetail({ id }: { id: number }) {
             <Button kind="secondary" onClick={() => navigate(`/swap/${x.id}`)}>Swap</Button>
             <Button kind="secondary" onClick={() => setMoveOpen(true)}>Move day</Button>
           </div>
-          <Button kind="secondary" className="w-full" onClick={() => navigate("/ease")}>Not feeling 100%</Button>
+          <Button kind="secondary" className="w-full" onClick={() => navigate("/ease")}>Ease off · sick or travelling</Button>
         </div>
       )}
 

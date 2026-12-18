@@ -144,16 +144,16 @@ export interface SwapOption { id: string; title: string; sub: string; distance: 
 export interface EaseRow { date: string; was: string; now: string }
 export interface EaseResult { changes: EaseRow[]; back: string }
 export interface MissedView {
-  workout: Workout; week_planned: number; week_without: number; can_run_today: boolean;
+  workout: Workout; others: Workout[]; count: number; week_planned: number; week_without: number; can_run_today: boolean;
   repeat_warning: string | null; week: number | null;
 }
 export interface Recap {
   index: number; start: string; phase: string; planned: number; done: number; runs: number; workouts: number;
-  completed: number; time: string; avg_rpe: number | null; units: Units;
+  completed: number; time: string; avg_rpe: number | null; units: Units; short?: boolean;
   highlights: { kind: "hit" | "long" | "pace"; text: string }[];
-  next: { index: number; distance: number; phase: string; change_pct: number | null; key: string[]; is_cutback: boolean } | null;
+  next: { index: number; distance: number; phase: string; change_pct: number | null; after_short_week?: boolean; key: string[]; is_cutback: boolean } | null;
 }
-export interface SeriesWeek { index: number; start: string; phase: string; is_cutback: boolean; planned: number; done: number | null; current: boolean }
+export interface SeriesWeek { index: number; start: string; phase: string; is_cutback: boolean; planned: number; done: number | null; current: boolean; short?: boolean }
 export interface LoadView {
   ratio: number | null; zone: "low" | "safe" | "high" | null; this_week: number; average: number | null;
   series: SeriesWeek[]; checks: { ok: boolean; text: string }[]; units: Units;
@@ -170,6 +170,7 @@ export interface RacePlan {
 export interface RaceRecord { before: number; after: number; goal_diff: string | null; beat_goal: boolean | null }
 export interface GoalPreview {
   weeks_now: number; weeks_new: number | null; vdot: number; needed_vdot: number | null; notes: { ok: boolean; text: string }[];
+  unchanged?: boolean;
 }
 export interface Shoe {
   id: number; name: string; distance: number; limit: number; fraction: number; status: "good" | "replace";

@@ -1,3 +1,4 @@
+import { scrollToTop } from "../router";
 import { parseTime, TimeWheel } from "../components/TimeWheel";
 import { useEffect, useRef, useState } from "react";
 import { api, type Plan, type Units } from "../api";
@@ -31,7 +32,7 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
   const [welcome, setWelcome] = useState(() => { try { return localStorage.getItem("pace-welcome") !== "1"; } catch { return true; } });
   const [step, setStepRaw] = useState(0);
   const stepAnim = useRef("pg-fade");
-  const setStep = (n: number) => { stepAnim.current = n > step ? "pg-fwd" : "pg-back"; setStepRaw(n); window.scrollTo(0, 0); };
+  const setStep = (n: number) => { stepAnim.current = n > step ? "pg-fwd" : "pg-back"; setStepRaw(n); scrollToTop(); };
   const [goal, setGoal] = useState<Goal>("half");
   const [useDate, setUseDate] = useState(true);
   const [raceDate, setRaceDate] = useState(addDays(isoDate(new Date()), 7 * 14));

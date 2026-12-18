@@ -14,16 +14,16 @@ export function TabBar({ path }: { path: string }) {
   const active = SECTION[root] ?? (path.startsWith("/workout") || path.startsWith("/run") ? "" : root);
   const onIdx = Math.max(0, TABS.findIndex((t) => active === t.path || (t.path === "/" && (active === "/" || active === ""))));
   return (
-    <nav aria-label="Main" className="fixed bottom-0 inset-x-0 z-40 bg-bg/90 backdrop-blur-xl border-t border-line pb-safe pl-safe pr-safe">
+    <nav aria-label="Main" className="fixed bottom-0 inset-x-0 z-40 bg-[#FF5A1F] text-black pb-safe pl-safe pr-safe shadow-[0_-6px_24px_rgba(0,0,0,.25)]">
       <div className="relative max-w-xl mx-auto grid grid-cols-4 pt-1.5 pb-0.5">
         <span aria-hidden="true" className="absolute -top-px left-0 h-[3px] w-1/4 flex justify-center transition-transform duration-[350ms] ease-[cubic-bezier(.2,.8,.2,1)]"
-          style={{ transform: `translateX(${onIdx * 100}%)` }}><span className="h-full w-8 rounded-b-full bg-accent" /></span>
+          style={{ transform: `translateX(${onIdx * 100}%)` }}><span className="h-full w-8 rounded-b-full bg-black" /></span>
         {TABS.map((t) => {
           const on = active === t.path || (t.path === "/" && (active === "/" || active === ""));
           return (
             <button key={t.path} data-tour={`tab-${t.label.toLowerCase()}`} onClick={() => navigate(t.path)} aria-current={on ? "page" : undefined}
-              className={`flex flex-col items-center justify-center gap-[3px] min-h-9 text-[10px] leading-none font-bold ${on ? "text-accent-text" : "text-muted"}`}>
-              <svg key={on ? "on" : "off"} className={on ? "tab-bump" : ""} aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{t.icon}</svg>
+              className={`flex flex-col items-center justify-center gap-[3px] min-h-9 text-[10px] leading-none font-bold ${on ? "text-black" : "text-black/55"}`}>
+              <svg key={on ? "on" : "off"} className={on ? "tab-bump" : ""} aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={on ? 2.6 : 2} strokeLinecap="round" strokeLinejoin="round">{t.icon}</svg>
               {t.label}
             </button>
           );

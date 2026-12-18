@@ -78,6 +78,8 @@ export function greeting(d = new Date()): string {
 
 export const FEEL_LABEL: Record<string, string> = { great: "Great", ok: "Good", rough: "Rough", pain: "Pain" };
 
+export const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+
 export function todayStr(): string { return isoDate(new Date()); }
 
 /** "9:41" -> 581 seconds */

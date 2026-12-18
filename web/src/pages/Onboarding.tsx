@@ -5,6 +5,7 @@ import { addDays, CATEGORY_STYLE, fmtDay, GOAL_LABEL, isoDate, PHASE_LABEL, PHAS
 import { setName } from "../prefs";
 import { Runner } from "../components/Runner";
 import { Welcome } from "./Welcome";
+import { Icon } from "../components/Icon";
 import { Button, Choice, DayPicker, Field, inputCls, Segmented } from "../components/ui";
 
 type Goal = "5k" | "10k" | "half" | "marathon" | "maintenance";
@@ -383,10 +384,10 @@ function PlanSummary({ plan, pred, onDone }: { plan: Plan; pred: string | null; 
         </section>
 
         <ul className="space-y-2 text-[13.5px] leading-snug">
-          <li className="flex gap-2.5"><span className="text-accent-text font-black">↗</span><span>Miles build gradually, never more than 10% a week{x.cutbacks ? `, with ${x.cutbacks} lighter weeks to recover` : ""}.</span></li>
-          {x.types.length > 0 && <li className="flex gap-2.5"><span className="text-accent-text font-black">⚡</span><span>Mostly easy running, plus one workout a week: {listJoin(x.types.slice(0, 4))}.</span></li>}
-          <li className="flex gap-2.5"><span className="text-accent-text font-black">⟳</span><span>Your paces update as you get fitter, and the plan adjusts when life gets in the way.</span></li>
-          {race && pred && <li className="flex gap-2.5"><span className="text-accent-text font-black">◎</span><span>Today's fitness predicts <b>{pred}</b>{plan.race_date ? ` for ${fmtDay(plan.race_date, { month: "short", day: "numeric" })}` : ""}. Training aims to beat it.</span></li>}
+          <li className="flex gap-2.5"><span className="text-accent-text pt-0.5"><Icon name="trend" /></span><span>Miles build gradually, never more than 10% a week{x.cutbacks ? `, with ${x.cutbacks} lighter weeks to recover` : ""}.</span></li>
+          {x.types.length > 0 && <li className="flex gap-2.5"><span className="text-accent-text pt-0.5"><Icon name="bolt" /></span><span>Mostly easy running, plus one workout a week: {listJoin(x.types.slice(0, 4))}.</span></li>}
+          <li className="flex gap-2.5"><span className="text-accent-text pt-0.5"><Icon name="refresh" /></span><span>Your paces update as you get fitter, and the plan adjusts when life gets in the way.</span></li>
+          {race && pred && <li className="flex gap-2.5"><span className="text-accent-text pt-0.5"><Icon name="target" /></span><span>Today's fitness predicts <b>{pred}</b>{plan.race_date ? ` for ${fmtDay(plan.race_date, { month: "short", day: "numeric" })}` : ""}. Training aims to beat it.</span></li>}
         </ul>
 
         {first && (

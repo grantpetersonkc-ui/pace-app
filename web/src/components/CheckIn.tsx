@@ -6,8 +6,8 @@ import { Button, Field, Note, Sheet } from "./ui";
 const RPE_WORD = ["", "Barely working", "Very easy", "Easy", "Comfortable", "Steady", "Moderate", "Comfortably hard", "Hard", "Very hard", "All-out"];
 
 export function CheckInSheet({ run, open, onClose }: { run: Run | null; open: boolean; onClose: () => void }) {
-  const [rpe, setRpe] = useState<number | null>(null);
-  const [feel, setFeel] = useState<Feel | null>(null);
+  const [rpe, setRpe] = useState<number | null>(run?.rpe ?? null);
+  const [feel, setFeel] = useState<Feel | null>(run?.feel ?? (run?.rpe ? "ok" : null));
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Decision | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);

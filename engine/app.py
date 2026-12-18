@@ -295,6 +295,23 @@ def _run_view(r: dict, units: str) -> dict:
             "workout_id": r.get("workout_id"), "hit": r.get("hit")}
 
 
+WHY = {
+    "easy": "Builds your aerobic engine, the base everything else stands on, while your body recovers from harder days.",
+    "recovery": "Gets blood moving to help your legs recover, without adding stress.",
+    "long": "Teaches your body to keep going: stronger heart, more endurance, and the confidence to go the distance.",
+    "long_mp": "Practises steady race effort on tired legs, so race day feels familiar.",
+    "progression": "Teaches you to finish strong, speeding up as you tire, just like the end of a race.",
+    "tempo": "Raises the pace you can hold before tiring, so race pace starts to feel comfortable.",
+    "cruise_intervals": "Threshold work in chunks: more time at a pace that pushes back the point where you fade.",
+    "vo2_intervals": "Hard repeats that grow your top-end engine, which lifts every pace below it.",
+    "reps": "Short fast repeats that sharpen your form and leg speed so faster paces feel smoother.",
+    "hills": "Builds strength and power with less pounding than speed work on the flat.",
+    "race_pace": "Locks in the exact pace you'll race at, so your body knows it on the day.",
+    "time_trial": "A hard effort that checks your fitness, so Pace can set your paces accurately.",
+    "race": "Race day. Trust your training and enjoy it.",
+}
+
+
 def nice_title(t: str) -> str:
     """'Progression 32min' -> 'Progression 32 min'."""
     return re.sub(r"(\d)min\b", r"\1 min", t)
@@ -305,6 +322,7 @@ def _workout_view(w: dict, state: dict, detail: bool = False) -> dict:
     paces = goal_paces(plan["vdot"], plan["goal"])
     tot = steps_totals(w["steps"], paces)
     view = {"id": w["id"], "date": w["date"], "category": w["category"], "template_id": w["template_id"],
+            "why": WHY.get(w["template_id"]),
             "title": nice_title(w["title"]), "distance": _dist(tot.distance_km, units), "seconds": round(tot.seconds),
             "duration": format_duration(tot.seconds), "status": w["status"], "hard": w["category"] in HARD,
             "moved": w["date"] != w["original_date"], "treadmill": bool(w.get("treadmill")),

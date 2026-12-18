@@ -47,6 +47,12 @@ export function WorkoutDetail({ id }: { id: number }) {
         <h2 className="display text-[22px]">Steps</h2>
         {x.steps && <Steps steps={x.steps} units={u} treadmill={!!x.treadmill} />}
       </section>
+      {x.why && (
+        <div className="rounded-xl bg-surface px-4 py-3">
+          <p className="cap !text-accent-text">Why it matters</p>
+          <p className="text-[14px] leading-snug mt-1 text-ink/90">{x.why}</p>
+        </div>
+      )}
       {x.description && <p className="text-sm text-muted">{x.description}</p>}
       {recentPace && planned && <Note>{recentPace.reason}</Note>}
 

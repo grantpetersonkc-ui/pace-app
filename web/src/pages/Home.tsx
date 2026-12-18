@@ -6,7 +6,8 @@ import { LogRunSheet } from "../components/LogRunSheet";
 import { Shape } from "../components/Shape";
 import { WeekCalendar } from "../components/WeekCalendar";
 import { TODAY_TOUR, Tour } from "../components/Tour";
-import { setTourPending, tourPending } from "../prefs";
+import { backupSnoozed, lastBackup, markBackedUp, setTourPending, snoozeBackup, tourPending } from "../prefs";
+import { downloadBackup } from "../storage";
 import { Button, Chip, ErrorBox, Spinner } from "../components/ui";
 import { CATEGORY_STYLE, FEEL_LABEL, fmtDay, GOAL_LABEL, parseDate } from "../format";
 import { getName, recapSeen } from "../prefs";
@@ -26,6 +27,7 @@ export function Home() {
   const runs = useAsync(api.runs);
   const [selRaw, setSel] = useState<string | null>(null);
   const [touring, setTouring] = useState(tourPending);
+  const [backupTick, setBackupTick] = useState(0);
   // full detail (steps, run) for a day other than today
   const selId = selRaw ? plan.data?.weeks.flatMap((x) => x.workouts).find((x) => x.date === selRaw)?.id ?? null : null;
   const selDetail = useAsync(() => (selId ? api.workout(selId) : Promise.resolve(null)), [selId]);
@@ -51,6 +53,12 @@ export function Home() {
   // every run logged on the selected day; the one matched to the planned workout shows in its card
   const dayRuns = (runs.data ?? []).filter((r) => r.date === sel && r.id !== dayW?.run?.id).sort((a, b) => a.id - b.id);
   const runDays = new Set((runs.data ?? []).map((r) => r.date));
+  // nudge a backup two weeks after the first run, then every two weeks
+  void backupTick;
+  const firstRun = (runs.data ?? []).reduce<string | null>((m, r) => (!m || r.date < m ? r.date : m), null);
+  const since = lastBackup() ?? (firstRun ? parseDate(firstRun).getTime() : null);
+  const needsBackup = !!since && Date.now() - since > 14 * 864e5 && !backupSnoozed();
+  const standalone = typeof window !== "undefined" && (window.matchMedia?.("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true);
   const upcoming = allW.filter((x) => x.date > d.today && x.status === "planned").sort((a, b2) => a.date.localeCompare(b2.date)).slice(0, 3);
 
   return (
@@ -93,6 +101,29 @@ export function Home() {
           </button>
         )}
 
+        {needsBackup && (
+          <section aria-label="Back up" className="rounded-[14px] bg-surface border border-line p-4 space-y-3">
+            <div>
+              <p className="cap">Keep your runs safe</p>
+              <p className="text-[15px] font-semibold mt-1">{lastBackup() ? "It's been a while since your last backup" : "You haven't backed up yet"}</p>
+              <p className="text-sm text-muted mt-0.5">Your runs live only on this phone{standalone ? "" : ", and Safari can clear websites you don't visit for a while. Adding Pace to your Home Screen helps too"}.</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Button kind="secondary" onClick={() => { snoozeBackup(); setBackupTick((n) => n + 1); }}>Later</Button>
+              <Button onClick={async () => {
+                let embedded = true;
+                try { embedded = window.top !== window; } catch { /* cross-origin */ }
+                try { if (embedded) throw new Error("downloads blocked"); downloadBackup(api.exportState()); markBackedUp(); toast({ text: "Backup saved" }); }
+                catch {
+                  try { await navigator.clipboard.writeText(JSON.stringify(api.exportState())); markBackedUp(); toast({ text: "Backup copied. Paste it into Notes or a file." }); }
+                  catch { navigate("/settings"); }
+                }
+                setBackupTick((n) => n + 1);
+              }}>Back up now</Button>
+            </div>
+          </section>
+        )}
+
         {missed.data && (
           <button onClick={() => navigate("/missed")} className="w-full text-left rounded-[14px] bg-surface border border-line p-4">
             <p className="cap">Missed</p>
@@ -116,11 +147,11 @@ export function Home() {
                   {dayW.moved && <span>Moved</span>}
                 </div>
                 <div className="flex items-end gap-4">
-                  <p className="display font-black text-[64px] leading-[0.82] tracking-tight"><CountUp value={dayW.distance} decimals={1} /><span className="text-[22px] tracking-normal"> {u.toUpperCase()}</span></p>
+                  <p className="display font-black text-[64px] [@media(max-height:700px)]:text-[48px] leading-[0.82] tracking-tight"><CountUp value={dayW.distance} decimals={1} /><span className="text-[22px] tracking-normal"> {u.toUpperCase()}</span></p>
                   <p className="display text-[20px] mb-0.5">~{Math.round(dayW.seconds / 60)}<span className="text-[13px]"> MIN</span></p>
                 </div>
                 <h3 className="display text-[22px]">{dayW.title}</h3>
-                {dayW.steps && <Shape steps={dayW.steps} minutes={Math.round(dayW.seconds / 60)} onAccent={isToday} label={`Workout shape for ${dayW.title}`} />}
+                {dayW.steps && <div className="[@media(max-height:700px)]:hidden"><Shape steps={dayW.steps} minutes={Math.round(dayW.seconds / 60)} onAccent={isToday} label={`Workout shape for ${dayW.title}`} /></div>}
                 {dayW.main_pace && <p className={`text-sm font-bold ${isToday ? "" : "text-ink/80"}`}>{dayW.main_pace.label} {dayW.main_pace.fast}–{dayW.main_pace.slow} /{u}</p>}
                 <button onClick={() => navigate(`/workout/${dayW.id}`)} className={`w-full min-h-12 rounded-[10px] display text-[20px] flex items-center justify-center gap-2 ${isToday ? "bg-black text-white" : "bg-accent text-black"}`}>
                   View workout <span aria-hidden="true">→</span>

@@ -1,7 +1,10 @@
 import { useState } from "react";
-import { api, type RunInsights } from "../api";
+import { api, type Run, type RunInsights } from "../api";
+import { Icon } from "../components/Icon";
+import { TimeWheel } from "../components/TimeWheel";
+import { toast } from "../toast";
 import { CheckInSheet } from "../components/CheckIn";
-import { Button, ErrorBox, Field, inputCls, Note, Screen, Spinner, Stat } from "../components/ui";
+import { Button, ErrorBox, Field, inputCls, Note, Screen, Sheet, Spinner, Stat } from "../components/ui";
 import { CATEGORY_STYLE, FEEL_LABEL, fmtDay } from "../format";
 import { navigate } from "../router";
 import { useAsync } from "../useAsync";
@@ -15,6 +18,7 @@ export function RunSummary({ id }: { id: number }) {
   const coach = useAsync(() => api.insights(id), [id, run?.rpe, run?.feel]);
   const [checkOpen, setCheckOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const back = { label: "Runs", to: "/runs" };
   if (runs.loading && !runs.data) return <Screen back={back}><Spinner /></Screen>;
   if (runs.error) return <Screen back={back}><ErrorBox message={runs.error} /></Screen>;
@@ -68,10 +72,10 @@ export function RunSummary({ id }: { id: number }) {
       {coach.data && <CoachTake c={coach.data} />}
 
       {run.rpe ? (
-        <div className="rounded-[14px] bg-surface p-4 flex justify-between items-center">
+        <button onClick={() => setCheckOpen(true)} className="w-full rounded-[14px] bg-surface p-4 flex justify-between items-center text-left">
           <span className="text-sm text-ink/80">Your check-in</span>
-          <span className="font-semibold">Effort {run.rpe}/10{run.feel ? ` · ${FEEL_LABEL[run.feel]}` : ""}</span>
-        </div>
+          <span className="font-semibold">Effort {run.rpe}/10{run.feel ? ` · ${FEEL_LABEL[run.feel]}` : ""} <span className="text-accent-text text-sm ml-1">Edit</span></span>
+        </button>
       ) : <Button className="w-full" onClick={() => setCheckOpen(true)}>How did it feel?</Button>}
 
       {shoes.data && shoes.data.length > 0 && (
@@ -83,7 +87,10 @@ export function RunSummary({ id }: { id: number }) {
         </Field>
       )}
 
-      {wk && <Button kind="ghost" className="w-full" onClick={() => navigate(`/workout/${wk.id}`)}>See the workout</Button>}
+      <div className="grid grid-cols-2 gap-2">
+        <Button kind="secondary" onClick={() => setEditOpen(true)}>Edit run</Button>
+        {wk ? <Button kind="secondary" onClick={() => navigate(`/workout/${wk.id}`)}>See the workout</Button> : <span />}
+      </div>
       {confirmDelete ? (
         <div className="grid grid-cols-2 gap-2">
           <Button kind="secondary" onClick={() => setConfirmDelete(false)}>Keep it</Button>
@@ -91,6 +98,7 @@ export function RunSummary({ id }: { id: number }) {
         </div>
       ) : <Button kind="ghost" className="w-full !text-bad-text" onClick={() => setConfirmDelete(true)}>Delete this run</Button>}
       <CheckInSheet run={run} open={checkOpen} onClose={() => setCheckOpen(false)} />
+      <EditRunSheet run={run} units={u} open={editOpen} onClose={() => setEditOpen(false)} />
     </Screen>
   );
 }
@@ -108,7 +116,7 @@ function Bar({ label, planned, done, unit }: { label: string; planned: number; d
   );
 }
 
-const ICON: Record<string, string> = { pace: "⏱", distance: "↔", effort: "♥", feel: "✚", fuel: "⚡", extra: "＋" };
+const ICON: Record<string, string> = { pace: "clock", distance: "distance", effort: "heart", feel: "alert", fuel: "fuel", extra: "plus" };
 const TONE: Record<string, string> = { good: "text-good", warn: "text-thr-text", bad: "text-bad-text" };
 
 /** Pace's read of the run: a headline, a few specific points, the week so far and what's next. */
@@ -123,7 +131,7 @@ function CoachTake({ c }: { c: RunInsights }) {
         <ul className="space-y-2.5">
           {c.points.map((p, i) => (
             <li key={i} className="flex gap-2.5 text-[14px] leading-snug">
-              <span aria-hidden="true" className={`w-5 shrink-0 text-center font-black ${TONE[p.tone]}`}>{ICON[p.kind] ?? "•"}</span>
+              <span className={`w-5 shrink-0 pt-0.5 flex justify-center ${TONE[p.tone]}`}><Icon name={ICON[p.kind] ?? "check"} /></span>
               <span className="text-ink/90">{p.text}</span>
             </li>
           ))}
@@ -139,7 +147,7 @@ function CoachTake({ c }: { c: RunInsights }) {
         <button onClick={() => navigate(`/workout/${c.next!.id}`)} className="w-full text-left rounded-xl bg-raised px-3.5 py-3 flex items-center gap-3">
           <span className={`w-1 self-stretch rounded ${CATEGORY_STYLE[c.next.category].bar}`} />
           <span className="flex-1 min-w-0">
-            <span className="block text-[11px] text-muted font-semibold uppercase tracking-wider">Next · {fmtDay(c.next.date, { weekday: "short", month: "short", day: "numeric" })}</span>
+            <span className="block text-[11px] text-muted font-semibold uppercase tracking-wider">{c.next_label ?? "Next"} · {fmtDay(c.next.date, { weekday: "short", month: "short", day: "numeric" })}</span>
             <span className="block text-[15px] font-semibold truncate">{c.next.title} · {c.next.distance} {c.units}</span>
             {c.next_tip && <span className="block text-[13px] text-muted mt-0.5">{c.next_tip}</span>}
           </span>
@@ -147,5 +155,37 @@ function CoachTake({ c }: { c: RunInsights }) {
         </button>
       )}
     </section>
+  );
+}
+
+function EditRunSheet({ run, units, open, onClose }: { run: Run; units: string; open: boolean; onClose: () => void }) {
+  const [date, setDate] = useState(run.date);
+  const [distance, setDistance] = useState(String(run.distance));
+  const [duration, setDuration] = useState(run.duration);
+  const [hr, setHr] = useState(run.avg_hr ? String(Math.round(run.avg_hr)) : "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const save = async () => {
+    setBusy(true); setError(null);
+    try {
+      const out = await api.editRun(run.id, { date, distance: Number(distance), duration, avg_hr: hr ? Number(hr) : undefined });
+      toast({ text: "Run updated" });
+      onClose();
+      navigate(`/run/${out.run_id}`, true);
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  };
+  return (
+    <Sheet open={open} onClose={onClose} title="Edit run">
+      <div className="space-y-4">
+        <Field label="Date"><input type="date" className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+        <Field label={`Distance (${units})`}><input inputMode="decimal" className={inputCls} value={distance} onChange={(e) => setDistance(e.target.value)} /></Field>
+        <Field group label="Time"><TimeWheel label="Run time" value={duration} onChange={setDuration} /></Field>
+        <Field label="Avg heart rate (optional)"><input inputMode="numeric" className={inputCls} placeholder="bpm" value={hr} onChange={(e) => setHr(e.target.value)} /></Field>
+        <p className="text-xs text-muted">Saving re-matches the run to your plan. Your check-in and shoe stay.</p>
+        {error && <p className="text-sm text-bad-text">{error}</p>}
+        <Button className="w-full" disabled={busy || !(Number(distance) > 0)} onClick={save}>{busy ? "Saving…" : "Save changes"}</Button>
+      </div>
+    </Sheet>
   );
 }

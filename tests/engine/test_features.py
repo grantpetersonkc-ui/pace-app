@@ -284,3 +284,35 @@ def test_run_insights_reads_the_run():
     # a rest-day run is a bonus
     s = F.log_run(s, {"date": "2026-12-22", "distance": 2, "duration": "24:00"}, date(2026, 12, 22))["state"]
     assert F.run_insights(s, s["runs"][-1]["id"], date(2026, 12, 22))["headline"] == "Bonus miles"
+
+
+def test_edit_run_rematches_and_keeps_the_check_in():
+    from datetime import date
+    from engine import features as F
+    s = _started_midweek()
+    s = F.log_run(s, {"date": "2026-12-19", "distance": 3, "duration": "35:00", "rpe": 4, "feel": "great"}, date(2026, 12, 19))["state"]
+    rid = s["runs"][-1]["id"]
+    out = F.edit_run(s, rid, {"date": "2026-12-19", "distance": 5, "duration": "57:00"}, date(2026, 12, 19))
+    s2 = out["state"]
+    new = next(r for r in s2["runs"] if r["id"] == out["run_id"])
+    assert new["distance_km"] > 7.9 and new["rpe"] == 4 and new["feel"] == "great"
+    assert len(s2["runs"]) == 1
+    long_run = next(w for w in s2["plan"]["workouts"] if w["date"] == "2026-12-19")
+    assert long_run["status"] == "completed"
+
+
+def test_coach_next_is_from_today_for_old_runs():
+    from datetime import date
+    from engine import features as F
+    s = _started_midweek()
+    s = F.log_run(s, {"date": "2026-12-19", "distance": 5, "duration": "57:00"}, date(2026, 12, 19))["state"]
+    ins = F.run_insights(s, s["runs"][-1]["id"], date(2026, 12, 26))
+    assert ins["next"]["date"] >= "2026-12-26" and ins["next_label"] == "Coming up"
+
+
+def test_workouts_say_why_they_matter():
+    from datetime import date
+    from engine import app as App
+    s = _started_midweek()
+    v = App._workout_view(s["plan"]["workouts"][0], s, detail=True)
+    assert v["why"]

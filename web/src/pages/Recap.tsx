@@ -14,7 +14,7 @@ export function Recap({ week }: { week: number | null }) {
   const d = r.data!;
   const icon = { hit: <span className="text-thr font-black">★</span>, long: <span className="text-long font-black">●</span>, pace: <span className="text-accent-text font-black">↑</span> };
   return (
-    <Screen back={back} cap={`Week ${d.index} · ${fmtDay(d.start, { month: "short", day: "numeric" })}`} title="Week done" tabs={false}>
+    <Screen back={back} cap={`Week ${d.index} · ${fmtDay(d.first_day ?? d.start, { month: "short", day: "numeric" })}–${fmtDay(d.end ?? d.start, { day: "numeric" })}`} title="Week done" tabs={false}>
       <section className="rounded-2xl bg-accent text-black p-5 space-y-3">
         <p className="display font-black text-[84px] leading-[0.82]"><CountUp value={d.done} decimals={1} /><span className="text-[26px]"> / {d.planned} {d.units.toUpperCase()}</span></p>
         <div className="grid grid-cols-3 gap-2 text-xs font-extrabold tracking-wider uppercase">

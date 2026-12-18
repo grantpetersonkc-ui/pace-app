@@ -373,7 +373,10 @@ def week_recap(state: dict, week_index: int | None, today: date) -> dict:
                     "change_pct": round((nkm / planned - 1) * 100) if planned and not _partial(state, wk) else None,
                     "after_short_week": _partial(state, wk), "key": key,
                     "is_cutback": nxt["is_cutback"]}
-    return {"index": wk["index"], "start": wk["start"], "phase": wk["phase"], "short": _partial(state, wk), "planned": _dist(planned, units),
+    created = plan.get("created") or (plan.get("vdot_history") or [{}])[0].get("date")
+    first_day = created if _partial(state, wk) else wk["start"]
+    return {"index": wk["index"], "start": wk["start"], "first_day": first_day,
+            "end": (lo + timedelta(days=6)).isoformat(), "phase": wk["phase"], "short": _partial(state, wk), "planned": _dist(planned, units),
             "done": _dist(done_km, units), "runs": n_runs, "workouts": len(ws), "completed": completed,
             "time": format_duration(secs) if secs else "0:00", "avg_rpe": round(sum(rpes) / len(rpes), 1) if rpes else None,
             "highlights": highlights[:4], "next": nxt_view, "units": units}
@@ -812,14 +815,21 @@ def run_insights(state: dict, run_id: int, today: date) -> dict:
         week = {"index": wk["index"], "done": _dist(done, units), "planned": _dist(planned, units)}
 
     # --- what's next
-    nxt = sorted([x for x in plan["workouts"] if x["date"] > r["date"] and x["status"] == "planned"], key=lambda x: x["date"])
+    # for an older run, "next" means next from today, not from the day of the run
+    recent = (today - _d(r["date"])).days <= 1
+    after = r["date"] if recent else (today - timedelta(days=1)).isoformat()
+    nxt = sorted([x for x in plan["workouts"] if x["date"] > after and x["status"] == "planned"], key=lambda x: x["date"])
     nxt_view, nxt_tip = None, None
     if nxt:
         n = nxt[0]
-        gap = (_d(n["date"]) - _d(r["date"])).days
+        gap = (_d(n["date"]) - _d(r["date"])).days if recent else None
+        if not recent:
+            nxt_tip = "That's today's run." if n["date"] == today.isoformat() else None
         nxt_view = {"id": n["id"], "date": n["date"], "title": nice_title(n["title"]), "category": n["category"],
                     "distance": _workout_view(n, state)["distance"]}
-        if gap > 1:
+        if gap is None:
+            pass
+        elif gap > 1:
             nxt_tip = "Rest day next. Enjoy it: recovery is part of the plan."
         elif n["category"] in HARD:
             nxt_tip = "A workout is next. Easy evening, good sleep, and arrive fresh."
@@ -829,4 +839,24 @@ def run_insights(state: dict, run_id: int, today: date) -> dict:
             nxt_tip = "Easy run next. Keep it truly easy."
 
     return {"headline": head, "tone": tone, "points": points[:4], "week": week, "next": nxt_view, "next_tip": nxt_tip,
+            "next_label": "Next" if recent else "Coming up",
             "units": units}
+
+
+# ------------------------------------------------------------------ editing a logged run
+
+def edit_run(state: dict, run_id: int, run: dict, today: date) -> dict:
+    """Change a logged run's date, distance, time or heart rate. It's re-matched to the plan as if
+    logged fresh, keeping its check-in and shoe. Returns the new state and the run's new id."""
+    from .app import delete_run as _delete
+    old = next((x for x in state["runs"] if x["id"] == run_id), None)
+    if old is None:
+        raise AppError("Run not found")
+    keep = {"rpe": old.get("rpe"), "feel": old.get("feel"), "source": old.get("source") or "manual"}
+    st = _delete(state, run_id)
+    out = log_run(st, {**keep, **{k: v for k, v in run.items() if v is not None}}, today)
+    st = out["state"]
+    new = st["runs"][-1]
+    if old.get("shoe_id") is not None:
+        new["shoe_id"] = old["shoe_id"]
+    return {"state": st, "run_id": new["id"], "matched": out.get("matched"), "message": out.get("message")}

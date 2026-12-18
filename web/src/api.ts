@@ -23,6 +23,7 @@ export type StepOrRepeat = StepView | RepeatView;
 export const isRepeat = (s: StepOrRepeat): s is RepeatView => "repeat" in s;
 
 export interface Workout {
+  why?: string | null;
   id: number;
   date: string;
   category: Category;
@@ -148,7 +149,7 @@ export interface RunInsights {
   points: { kind: string; tone: "good" | "warn" | "bad"; text: string }[];
   week: { index: number; done: number; planned: number } | null;
   next: { id: number; date: string; title: string; category: Category; distance: number } | null;
-  next_tip: string | null; units: Units;
+  next_tip: string | null; next_label?: string; units: Units;
 }
 export interface MissedView {
   workout: Workout; others: Workout[]; count: number; week_planned: number; week_without: number; can_run_today: boolean;
@@ -156,7 +157,7 @@ export interface MissedView {
 }
 export interface Recap {
   index: number; start: string; phase: string; planned: number; done: number; runs: number; workouts: number;
-  completed: number; time: string; avg_rpe: number | null; units: Units; short?: boolean;
+  completed: number; time: string; avg_rpe: number | null; units: Units; short?: boolean; first_day?: string; end?: string;
   highlights: { kind: "hit" | "long" | "pace"; text: string }[];
   next: { index: number; distance: number; phase: string; change_pct: number | null; after_short_week?: boolean; key: string[]; is_cutback: boolean } | null;
 }
@@ -279,6 +280,7 @@ export const api = {
   checkin: (run_id: number, rpe: number, feel: Feel) =>
     mutate<{ decision: Decision | null }>("checkin", { run_id, rpe, feel, today: today() }, true),
   deleteRun: (run_id: number) => mutate("delete_run", { run_id }),
+  editRun: (run_id: number, run: Partial<RunInput>) => mutate<{ run_id: number; message: string | null }>("edit_run", { run_id, run, today: today() }, true),
   parseScreenshot: (text: string, units: Units) =>
     callEngine<ScreenshotFields>("parse_screenshot", { text, today: today(), units }),
   /** Validate and upgrade a backup file, then replace all data with it. */

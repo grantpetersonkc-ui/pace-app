@@ -1,7 +1,7 @@
 import { CountUp } from "../components/CountUp";
 import { api } from "../api";
 import { Card, ErrorBox, LinkRow, Screen, Spinner } from "../components/ui";
-import { fmtDay, GOAL_LABEL } from "../format";
+import { fmtDay, GOAL_LABEL, plural } from "../format";
 import { navigate } from "../router";
 import { useAsync } from "../useAsync";
 
@@ -63,7 +63,7 @@ export function Progress() {
             })}
           </div>
         )}
-        <p className="text-xs text-muted mt-3">{d.runs} runs · {d.total} {d.units} logged</p>
+        <p className="text-xs text-muted mt-3">{plural(d.runs, "run")} · {d.total} {d.units} logged</p>
       </Card>
 
       {preds.data && (

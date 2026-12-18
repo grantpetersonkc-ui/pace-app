@@ -66,6 +66,7 @@ export function Settings() {
         <button onClick={() => setBackupOpen(true)} className="w-full flex items-center justify-between min-h-12 text-[15px] border-b border-line"><span>Backup and restore</span><span className="text-muted">›</span></button>
         <button onClick={() => { setTourPending(true); navigate("/"); }} className="w-full flex items-center justify-between min-h-12 text-[15px] border-b border-line"><span>Take the tour</span><span className="text-muted">›</span></button>
         <LinkRow to="/install">Add Pace to your Home Screen</LinkRow>
+        <LinkRow to="/debug">Screen check</LinkRow>
       </Card>
 
       <p className="text-center text-xs text-dim pb-2">Your data stays on this phone. Training guidance, not medical advice; back off on pain.</p>

@@ -27,9 +27,10 @@ import { WorkoutDetail } from "./pages/WorkoutDetail";
 import { applyAutoTheme, setTourPending } from "./prefs";
 import { back, isMorphing, navDirection, navigate, usePath } from "./router";
 import { requestPersistence } from "./storage";
+import { Debug } from "./pages/Debug";
 
 const TAB_ROOTS = ["/", "/plan", "/progress", "/settings"];
-const NO_TABS = /^\/(workout|swap|run|recap|load|race|goal|shoes|install|ease|missed|levels)\b/;
+const NO_TABS = /^\/(workout|swap|run|recap|load|race|goal|shoes|install|ease|missed|levels|debug)\b/;
 
 export default function App() {
   const path = usePath();
@@ -104,6 +105,7 @@ export default function App() {
   else if (path === "/shoes") page = <Shoes />;
   else if (path === "/install") page = <Install />;
   else if (path === "/levels") page = <Levels />;
+  else if (path === "/debug") page = <Debug />;
   else if (path === "/ease") page = <EaseOff />;
   else if (path === "/missed") page = <Missed />;
   else if (path.startsWith("/settings")) page = <Settings />;

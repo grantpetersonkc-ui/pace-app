@@ -474,8 +474,9 @@ def race_plan(state: dict, goal_time: str | None, strategy: str) -> dict:
         rows.append({"unit": f"{i}", "split": format_pace(s), "clock": format_duration(clock),
                      "segment": "start" if f > 1 else "finish" if f < 1 else "middle"})
     tail_s = target - clock
-    rows.append({"unit": f"{dist_m / unit_m:.1f}", "split": format_duration(tail_s), "clock": format_duration(target),
-                 "segment": "end"})
+    # the final partial unit (e.g. the last 0.1 mi): show its pace like every other row, not its duration
+    rows.append({"unit": f"{dist_m / unit_m:.1f}", "split": format_pace(tail_s / tail) if tail > 0 else format_duration(tail_s),
+                 "clock": format_duration(target), "segment": "end", "tail": True})
     return {"goal": goal, "target": format_duration(target), "predicted": format_duration(predicted),
             "safe": format_duration(predicted * 1.025), "avg_pace": format_pace(avg), "units": units,
             "strategy": strategy, "rows": rows, "race_date": plan["race_date"]}

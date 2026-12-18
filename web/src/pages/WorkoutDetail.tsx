@@ -47,7 +47,7 @@ export function WorkoutDetail({ id }: { id: number }) {
       {x.steps && <Shape steps={x.steps} minutes={mins} label={`Workout shape for ${x.title}`} />}
       {x.main_pace && x.treadmill && <Note tone="thr">Treadmill: {x.main_pace.label.toLowerCase()} is {speedFromPace(x.main_pace.slow, u).split(" ")[0]}–{speedFromPace(x.main_pace.fast, u)}. Set a 1% incline.</Note>}
 
-      <section aria-label="Steps" className="space-y-2">
+      <section aria-label="Steps" className="space-y-2 pt-2">
         <h2 className="display text-[22px]">Steps</h2>
         {x.steps && <Steps steps={x.steps} units={u} treadmill={!!x.treadmill} />}
       </section>

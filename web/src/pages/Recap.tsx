@@ -31,9 +31,10 @@ export function Recap({ week }: { week: number | null }) {
       )}
       {d.next && (
         <Card className="space-y-1.5">
-          <div className="flex justify-between items-baseline">
+          <p className="cap">Up next</p>
+          <div>
             <h2 className="display text-[22px]">Week {d.next.index} · {PHASE_LABEL[d.next.phase] ?? d.next.phase}</h2>
-            <span className="text-sm text-ink/80"><b className="display text-[22px] text-ink">{d.next.distance} {d.units}</b>{d.next.after_short_week ? " · first full week" : d.next.change_pct != null ? ` · ${d.next.change_pct > 0 ? "+" : ""}${d.next.change_pct}%` : ""}</span>
+            <span className="text-sm text-ink/80"><b className="display text-[20px] text-ink">{d.next.distance} {d.units}</b>{d.next.after_short_week ? " · first full week" : d.next.change_pct != null ? ` · ${d.next.change_pct > 0 ? "+" : ""}${d.next.change_pct}%` : ""}</span>
           </div>
           {d.next.key.length > 0 && <p className="text-sm text-muted">{d.next.key.join(" · ")}</p>}
           {d.next.is_cutback && <p className="text-sm text-easy-text">A lighter week to absorb the training.</p>}

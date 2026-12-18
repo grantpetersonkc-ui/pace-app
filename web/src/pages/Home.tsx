@@ -168,6 +168,16 @@ export function Home() {
           </button>
         )}</Presence>
 
+        {showRecap && (
+          <button onClick={() => navigate(`/recap/${lastWeek.index}`)} className="w-full text-left rounded-[14px] bg-surface border border-line p-4 flex items-center gap-3">
+            <span className="flex-1">
+              <span className="cap block">Week {lastWeek.index} recap</span>
+              <span className="text-[15px] font-semibold block mt-0.5">{lastWeek.done} of {lastWeek.planned} {u} done. See your week</span>
+            </span>
+            <span aria-hidden="true" className="text-accent-text text-[20px]">›</span>
+          </button>
+        )}
+
         <section data-tour="today" aria-label={isToday ? "Today" : "Selected day"} className="space-y-3">
           <div className="flex items-baseline justify-between">
             <h2 className="display text-[26px] font-black truncate">{isToday ? "Today" : fmtDay(sel, { weekday: "short", month: "short", day: "numeric" })}</h2>
@@ -251,12 +261,6 @@ export function Home() {
           </section>
         )}
 
-        {showRecap && (
-          <button onClick={() => navigate(`/recap/${lastWeek.index}`)} className="w-full text-left rounded-xl bg-surface p-3.5">
-            <p className="cap">Week {lastWeek.index} recap</p>
-            <p className="text-[15px] font-semibold">{lastWeek.done} of {lastWeek.planned} {u} done. See your week ›</p>
-          </button>
-        )}
       </main>
 
       {floater && (

@@ -202,9 +202,22 @@ export function Home() {
                     <b>Coach:</b> {brief.data.adjust ? brief.data.points.find((p) => p.tone !== "good")?.text ?? brief.data.focus : brief.data.focus}
                   </p>
                 )}
-                <button onClick={(e) => morphTo(e.currentTarget.closest("section"), `/workout/${dayW.id}`)} className={`w-full min-h-12 rounded-[10px] display text-[20px] flex items-center justify-center gap-2 ${isToday ? "bg-black text-white" : "bg-accent text-black"}`}>
-                  View workout <span aria-hidden="true">→</span>
-                </button>
+                {isToday && dayW.category !== "race" ? (
+                  <div className="space-y-1">
+                    <div className="flex gap-2">
+                      <button onClick={() => navigate(`/play/${dayW.id}`)} className="flex-1 min-h-12 rounded-[10px] display text-[20px] flex items-center justify-center gap-2 bg-black text-white">
+                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z" /></svg>
+                        Start workout
+                      </button>
+                      <button onClick={(e) => morphTo(e.currentTarget.closest("section"), `/workout/${dayW.id}`)} className="min-h-12 px-4 rounded-[10px] text-[15px] font-semibold bg-black/15 text-black">Details</button>
+                    </div>
+                    <button onClick={() => skipToday(dayW.id, dayW.title)} className="w-full min-h-10 text-[14px] font-semibold text-black/60">Skip today's run</button>
+                  </div>
+                ) : (
+                  <button onClick={(e) => morphTo(e.currentTarget.closest("section"), `/workout/${dayW.id}`)} className={`w-full min-h-12 rounded-[10px] display text-[20px] flex items-center justify-center gap-2 ${isToday ? "bg-black text-white" : "bg-accent text-black"}`}>
+                    View workout <span aria-hidden="true">→</span>
+                  </button>
+                )}
               </section>
             ) : (
               dayW.run ? (
@@ -213,8 +226,10 @@ export function Home() {
               <section className="rounded-2xl bg-surface p-5 space-y-2">
                 <p className={`cap ${dayW.status === "missed" ? "!text-bad-text" : dayW.status === "skipped" ? "" : "!text-good"}`}>{dayW.status === "missed" ? "Missed" : dayW.status === "skipped" ? "Skipped" : "Done"}</p>
                 <h3 className="display text-[30px]">{dayW.title}</h3>
-                <p className="text-sm text-muted">{dayW.distance} {u} planned</p>
-                <Button kind="secondary" className="w-full" onClick={() => navigate(`/workout/${dayW.id}`)}>See workout</Button>
+                <p className="text-sm text-muted">{dayW.distance} {u} planned{dayW.status === "skipped" ? " · not made up" : ""}</p>
+                {dayW.status === "skipped" && dayW.date >= d.today
+                  ? <Button kind="secondary" className="w-full" onClick={async () => { await api.unskip(dayW.id); toast({ text: "It's back on" }); }}>Put it back</Button>
+                  : <Button kind="secondary" className="w-full" onClick={() => navigate(`/workout/${dayW.id}`)}>See workout</Button>}
               </section>
               )
             )) : selPlanned && !dayW ? (
@@ -307,4 +322,10 @@ function morphTo(el: Element | null, to: string) {
     if (getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)") { el.style.background = "var(--surface)"; el.style.borderRadius = "14px"; }
   }
   navigateMorph(to, "hero");
+}
+
+/** Skip today's run without making it up; the toast can put it straight back. */
+async function skipToday(id: number, title: string) {
+  await api.skip(id);
+  toast({ text: `${title} skipped`, undo: async () => { await api.unskip(id); toast({ text: "It's back on" }); } });
 }

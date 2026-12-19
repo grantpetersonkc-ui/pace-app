@@ -286,6 +286,7 @@ export const api = {
   ease: (mode: "sick" | "trip", days: number) => mutate<EaseResult>("ease_off", { mode, days, today: today(), dry_run: false }, true),
   missed: () => view<MissedView | null>("missed_view", { today: today() }),
   skip: (id: number) => mutate("skip_workout", { workout_id: id, today: today() }),
+  unskip: (id: number) => mutate("unskip_workout", { workout_id: id, today: today() }),
   runMissedToday: (id: number) => mutate("run_missed_today", { workout_id: id, today: today() }),
   recap: (week: number | null) => view<Recap>("week_recap", { week_index: week, today: today() }),
   series: () => view<SeriesWeek[]>("weekly_series", { today: today() }),

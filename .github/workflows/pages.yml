@@ -28,6 +28,10 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run build
+        env:
+          # accounts + cloud backup (Supabase); both are public by design. Leave unset and account features stay hidden.
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
       - name: Engine runs inside Pyodide
         run: node scripts/smoke.mjs
       - uses: actions/upload-pages-artifact@v3

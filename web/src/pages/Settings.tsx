@@ -6,8 +6,10 @@ import { getName, getTheme, lastBackup, markBackedUp, setName, setTheme, setTour
 import { navigate } from "../router";
 import { downloadBackup } from "../storage";
 import { useAsync } from "../useAsync";
+import { useCloud } from "../cloud";
 
 export function Settings() {
+  const cloud = useCloud();
   const installed = document.documentElement.classList.contains("standalone");
   const profile = useAsync(api.profile);
   const plan = useAsync(api.plan);
@@ -23,6 +25,11 @@ export function Settings() {
   const rest = p.rest_days.map((d) => DAYS_LONG[d].slice(0, 3)).join(", ") || "None";
   return (
     <Screen title="Settings">
+      {cloud.status !== "off" && (
+        <Card className="!py-1">
+          <LinkRow to="/account" right={cloud.user ? (cloud.user.email ?? "Signed in") : "Sign in"}>{cloud.user ? "Account & backup" : "Back up & sync"}</LinkRow>
+        </Card>
+      )}
       <Card className="!py-1">
         <LinkRow to="/goal" right={`${GOAL_LABEL[p.goal]}${p.race_date ? "" : ""}`}>Goal</LinkRow>
         <button onClick={() => setSchedOpen(true)} className="w-full flex items-center justify-between min-h-12 text-[15px] border-b border-line">

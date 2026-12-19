@@ -9,6 +9,7 @@ import { Button, ErrorBox, Note, Screen, Spinner } from "../components/ui";
 import { CATEGORY_STYLE, fmtDay, parseDate, speedFromPace, todayStr } from "../format";
 import { navigate } from "../router";
 import { useAsync } from "../useAsync";
+import { toast } from "../toast";
 
 export function WorkoutDetail({ id }: { id: number }) {
   const w = useAsync(() => api.workout(id), [id]);
@@ -89,17 +90,20 @@ export function WorkoutDetail({ id }: { id: number }) {
           <p className="text-sm text-accent-text font-semibold mt-1">Run summary ›</p>
         </button>
       )}
+      {x.status === "skipped" && <Note>Skipped, and not made up. <button className="font-bold underline" onClick={async () => { await api.unskip(x.id); void w.reload(); }}>Put it back</button></Note>}
       {x.status === "missed" && <Note tone="bad">Missed. <button className="font-bold underline" onClick={() => navigate("/missed")}>Decide what happens</button></Note>}
 
       {planned && x.category === "race" && <Button className="w-full" onClick={() => navigate("/race")}>Race plan</Button>}
       {planned && x.category !== "race" && (
         <div className="space-y-2.5 pt-1">
-          {!isFuture && <Button className="w-full" onClick={() => setLogOpen(true)}>Log this run</Button>}
+          {!isFuture && <Button className="w-full" onClick={() => navigate(`/play/${x.id}`)}><Icon name="bolt" /> Start workout</Button>}
+          {!isFuture && <Button kind="secondary" className="w-full" onClick={() => setLogOpen(true)}>Log a run I already did</Button>}
           <div className="grid grid-cols-2 gap-2.5">
             <Button kind="secondary" onClick={() => navigate(`/swap/${x.id}`)}>Swap</Button>
             <Button kind="secondary" onClick={() => setMoveOpen(true)}>Move day</Button>
           </div>
           <Button kind="secondary" className="w-full" onClick={() => navigate("/ease")}>Ease off · sick or travelling</Button>
+          <button className="w-full min-h-11 text-[15px] font-semibold text-muted" onClick={() => skip(x.id, x.title)}>Skip this workout</button>
         </div>
       )}
 
@@ -111,4 +115,10 @@ export function WorkoutDetail({ id }: { id: number }) {
         onLogged={(r) => { if (r.matched) navigate(`/workout/${r.matched.id}`, true); }} />
     </Screen>
   );
+}
+
+/** Skip without making it up; the toast can put it straight back. */
+async function skip(id: number, title: string) {
+  await api.skip(id);
+  toast({ text: `${title} skipped`, undo: async () => { await api.unskip(id); toast({ text: "It's back on" }); } });
 }

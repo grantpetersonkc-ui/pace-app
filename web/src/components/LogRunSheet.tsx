@@ -24,8 +24,10 @@ export function RpePicker({ value, onChange }: { value: number | null; onChange:
 }
 
 
-export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
+export function LogRunSheet({ open, onClose, units, defaultDate, onLogged, prefillDuration }: {
   open: boolean; onClose: () => void; units: Units; defaultDate?: string; onLogged?: (r: LogResult, date: string) => void;
+  /** a time the runner just recorded (e.g. from the workout player): used as-is instead of the planned time */
+  prefillDuration?: string;
 }) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const touched = useRef({ distance: false, duration: false });
@@ -48,11 +50,11 @@ export function LogRunSheet({ open, onClose, units, defaultDate, onLogged }: {
 
   useEffect(() => {
     if (!open) return;
-    touched.current = { distance: false, duration: false };
+    touched.current = { distance: false, duration: !!prefillDuration };
     api.plan().then(setPlan).catch(() => setPlan(null));
-    setDate(defaultDate ?? todayISO()); setDistance(""); setDuration("30:00"); setHr(""); setRpe(null); setFeel(null);
+    setDate(defaultDate ?? todayISO()); setDistance(""); setDuration(prefillDuration ?? "30:00"); setHr(""); setRpe(null); setFeel(null);
     setSource("manual"); setOcr({ busy: false, progress: 0, note: null }); setError(null);
-  }, [open, defaultDate]);
+  }, [open, defaultDate, prefillDuration]);
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;

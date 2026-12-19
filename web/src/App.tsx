@@ -28,10 +28,11 @@ import { back, isMorphing, navDirection, navigate, scrollToTop, usePath } from "
 import { requestPersistence } from "./storage";
 import { Debug } from "./pages/Debug";
 import { AboutYou } from "./pages/AboutYou";
+import { Player } from "./pages/Player";
 import { PaceLoader } from "./components/PaceLoader";
 
 const TAB_ROOTS = ["/", "/plan", "/progress", "/settings"];
-const NO_TABS = /^\/(workout|swap|run|recap|load|race|goal|shoes|install|ease|missed|levels|debug|about)\b/;
+const NO_TABS = /^\/(workout|swap|run|recap|load|race|goal|shoes|install|ease|missed|levels|debug|about|play)\b/;
 
 export default function App() {
   const path = usePath();
@@ -92,6 +93,7 @@ export default function App() {
   let page;
   let r: RegExpMatchArray | null;
   if ((r = m(/^\/workout\/(\d+)$/))) page = <WorkoutDetail id={Number(r[1])} />;
+  else if ((r = m(/^\/play\/(\d+)$/))) page = <Player id={Number(r[1])} />;
   else if ((r = m(/^\/swap\/(\d+)$/))) page = <Swap id={Number(r[1])} />;
   else if ((r = m(/^\/run\/(\d+)$/))) page = <RunSummary id={Number(r[1])} />;
   else if ((r = m(/^\/recap(?:\/(\d+))?$/))) page = <Recap week={r[1] ? Number(r[1]) : null} />;

@@ -372,3 +372,19 @@ def test_points_and_levels():
     assert F.points_view(App.delete_run(s, s["runs"][-1]["id"]), date(2026, 12, 19))["total"] == 0
     # levels climb with points
     assert F._level(1000)["name"] == "Runner" and F._level(99999)["next"] is None
+
+
+def test_skip_then_undo_upcoming_and_past(state):
+    from engine import features as F
+    wid = next(w["id"] for w in state["plan"]["workouts"] if w["status"] == "planned" and w["date"] > TODAY.isoformat())
+    s = F.skip_workout(state, wid, TODAY)
+    assert next(w for w in s["plan"]["workouts"] if w["id"] == wid)["status"] == "skipped"
+    back = F.unskip_workout(s, wid, TODAY)
+    assert next(w for w in back["plan"]["workouts"] if w["id"] == wid)["status"] == "planned"
+    # undone after its day passed: it's a missed run again, not planned in the past
+    from datetime import timedelta
+    day = date.fromisoformat(next(w for w in s["plan"]["workouts"] if w["id"] == wid)["date"])
+    late = F.unskip_workout(s, wid, day + timedelta(days=1))
+    assert next(w for w in late["plan"]["workouts"] if w["id"] == wid)["status"] == "missed"
+    with pytest.raises(Exception):
+        F.unskip_workout(back, wid, TODAY)

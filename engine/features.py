@@ -266,6 +266,19 @@ def skip_workout(state: dict, workout_id: int, today: date) -> dict:
     return new
 
 
+def unskip_workout(state: dict, workout_id: int, today: date) -> dict:
+    """Undo a skip: the workout is back on (or counts as missed if its day has passed)."""
+    _require(state)
+    new = copy.deepcopy(state)
+    w = _workout(new, workout_id)
+    if w["status"] != "skipped":
+        raise AppError("That workout isn't skipped")
+    w["status"] = "missed" if _d(w["date"]) < today else "planned"
+    w["acknowledged"] = False
+    _change(new, today, "Workout back on", f"{w['title']} on {_d(w['date']):%a %b} {_d(w['date']).day}.")
+    return new
+
+
 def run_missed_today(state: dict, workout_id: int, today: date) -> dict:
     """Do a recently missed workout today instead (easy version if it was hard and today is
     next to a hard day)."""

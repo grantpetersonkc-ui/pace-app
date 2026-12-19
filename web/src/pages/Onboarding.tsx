@@ -1,4 +1,6 @@
 import { scrollToTop } from "../router";
+import { useCloud } from "../cloud";
+import { SignInPanel } from "./Account";
 import { AboutFields, aboutBody, ageInvalid, type About } from "../components/AboutFields";
 import { parseTime, TimeWheel } from "../components/TimeWheel";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -7,7 +9,7 @@ import { addDays, CATEGORY_STYLE, fmtDay, GOAL_LABEL, isoDate, PHASE_LABEL, PHAS
 import { setName } from "../prefs";
 import { Welcome } from "./Welcome";
 import { Icon } from "../components/Icon";
-import { Button, Choice, DayPicker, Field, inputCls, Segmented } from "../components/ui";
+import { Button, Choice, DayPicker, Field, inputCls, Segmented, Sheet } from "../components/ui";
 
 type Goal = "5k" | "10k" | "half" | "marathon" | "maintenance";
 const GOALS: { g: Goal; label: string; weeks: string }[] = [
@@ -72,6 +74,10 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
   };
 
   const typing = useTyping();
+  const cloud = useCloud();
+  const [signInOpen, setSignInOpen] = useState(false);
+  // signed in and the account had no plan: carry on with setup; it backs up as soon as the plan is built
+  useEffect(() => { if (signInOpen && cloud.user && cloud.status === "idle") setSignInOpen(false); }, [signInOpen, cloud.user, cloud.status]);
   if (welcome) return <Welcome onDone={() => { try { localStorage.setItem("pace-welcome", "1"); } catch { /* private mode */ } setWelcome(false); }} />;
   if (generating) return <Generating body={body} onDone={onDone} onError={(m) => { setGenerating(false); setError(m); }} />;
 
@@ -184,6 +190,11 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
         )}
 
         {error && <p className="text-sm text-bad-text">{error}</p>}
+        {step === 0 && cloud.status !== "off" && !cloud.user && (
+          <button type="button" onClick={() => setSignInOpen(true)} className="block w-full text-center text-sm text-muted">
+            Have a Pace account? <span className="text-accent-text font-semibold underline">Sign in to get your plan back</span>
+          </button>
+        )}
         {step === 0 && (
           <label className="block text-center text-sm text-muted">
             Moving from another phone? <span className="text-accent-text font-semibold underline">Restore a backup</span>
@@ -197,6 +208,9 @@ export function Onboarding({ onDone }: { onDone: (tour?: boolean) => void }) {
           </label>
         )}
       </div>
+      <Sheet open={signInOpen} onClose={() => setSignInOpen(false)} title="Sign in">
+        <SignInPanel intro="If your account has a plan, it'll load straight onto this phone." />
+      </Sheet>
       <div className={`fixed bottom-0 inset-x-0 bg-bg pb-safe pl-safe pr-safe transition-opacity duration-150 ${typing ? "opacity-0 pointer-events-none" : ""}`} aria-hidden={typing || undefined}>
         <div aria-hidden="true" className="absolute -top-8 inset-x-0 h-8 bg-gradient-to-t from-bg to-transparent pointer-events-none" />
         <div className="max-w-xl mx-auto p-4">

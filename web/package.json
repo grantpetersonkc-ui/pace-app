@@ -12,6 +12,7 @@
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "@tesseract.js-data/eng": "^1.0.0",
     "pyodide": "^314.0.8",
     "react": "^19.3.1",

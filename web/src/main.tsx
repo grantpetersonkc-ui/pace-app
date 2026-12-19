@@ -1,3 +1,4 @@
+import { initCloud } from "./cloud";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
@@ -28,6 +29,8 @@ window.visualViewport?.addEventListener("resize", () => {
 if (window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true) {
   document.documentElement.classList.add("standalone");
 }
+
+void initCloud();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

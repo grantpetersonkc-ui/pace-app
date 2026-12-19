@@ -14,9 +14,11 @@ import { CATEGORY_STYLE, FEEL_LABEL, fmtDay, GOAL_LABEL, parseDate } from "../fo
 import { recapSeen } from "../prefs";
 import { navigate, navigateMorph } from "../router";
 import { toast } from "../toast";
+import { useCloud } from "../cloud";
 import { useAsync } from "../useAsync";
 
 export function Home() {
+  const cloud = useCloud();
   const t = useAsync(api.today);
   const missed = useAsync(api.missed);
   const preds = useAsync(api.predictions);
@@ -89,7 +91,7 @@ export function Home() {
   void backupTick;
   const firstRun = (runs.data ?? []).reduce<string | null>((m, r) => (!m || r.date < m ? r.date : m), null);
   const since = lastBackup() ?? (firstRun ? parseDate(firstRun).getTime() : null);
-  const needsBackup = !!since && Date.now() - since > 14 * 864e5 && !backupSnoozed();
+  const needsBackup = !cloud.user && !!since && Date.now() - since > 14 * 864e5 && !backupSnoozed();
   const standalone = typeof window !== "undefined" && (window.matchMedia?.("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true);
   const upcoming = allW.filter((x) => x.date > d.today && x.status === "planned").sort((a, b2) => a.date.localeCompare(b2.date)).slice(0, 3);
 
@@ -140,11 +142,12 @@ export function Home() {
             <div>
               <p className="cap">Keep your runs safe</p>
               <p className="text-[15px] font-semibold mt-1">{lastBackup() ? "It's been a while since your last backup" : "You haven't backed up yet"}</p>
-              <p className="text-sm text-muted mt-0.5">Your runs live only on this phone{standalone ? "" : ", and Safari can clear websites you don't visit for a while. Adding Pace to your Home Screen helps too"}.</p>
+              <p className="text-sm text-muted mt-0.5">Your runs live only on this phone{standalone ? "" : ", and Safari can clear websites you don't visit for a while. Adding Pace to your Home Screen helps too"}.{cloud.status !== "off" ? " Sign in and they're backed up automatically." : ""}</p>
             </div>
+            {cloud.status !== "off" && <Button className="w-full" onClick={() => navigate("/account")}>Sign in to back up</Button>}
             <div className="grid grid-cols-2 gap-2">
               <Button kind="secondary" onClick={() => { snoozeBackup(); setBackupTick((n) => n + 1); }}>Later</Button>
-              <Button onClick={async () => {
+              <Button kind={cloud.status !== "off" ? "secondary" : "primary"} onClick={async () => {
                 let embedded = true;
                 try { embedded = window.top !== window; } catch { /* cross-origin */ }
                 try { if (embedded) throw new Error("downloads blocked"); downloadBackup(api.exportState()); markBackedUp(); toast({ text: "Backup saved" }); }

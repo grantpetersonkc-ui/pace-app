@@ -29,10 +29,11 @@ import { requestPersistence } from "./storage";
 import { Debug } from "./pages/Debug";
 import { AboutYou } from "./pages/AboutYou";
 import { Player } from "./pages/Player";
+import { Account, ConflictSheet } from "./pages/Account";
 import { PaceLoader } from "./components/PaceLoader";
 
 const TAB_ROOTS = ["/", "/plan", "/progress", "/settings"];
-const NO_TABS = /^\/(workout|swap|run|recap|load|race|goal|shoes|install|ease|missed|levels|debug|about|play)\b/;
+const NO_TABS = /^\/(workout|swap|run|recap|load|race|goal|shoes|install|ease|missed|levels|debug|about|play|account)\b/;
 
 export default function App() {
   const path = usePath();
@@ -106,6 +107,7 @@ export default function App() {
   else if (path === "/race/result") page = <RaceResult />;
   else if (path === "/goal") page = <EditGoal />;
   else if (path === "/about") page = <AboutYou />;
+  else if (path === "/account") page = <Account />;
   else if (path === "/shoes") page = <Shoes />;
   else if (path === "/install") page = <Install />;
   else if (path === "/levels") page = <Levels />;
@@ -121,6 +123,7 @@ export default function App() {
       {!NO_TABS.test(path) && <TabBar path={path} />}
       <Toaster raised={!NO_TABS.test(path)} />
       <LevelUp />
+      <ConflictSheet />
     </>
   );
 }
